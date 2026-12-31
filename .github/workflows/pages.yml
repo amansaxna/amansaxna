@@ -1,0 +1,44 @@
+name: Deploy Night Shift
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - 'assets/poses.js'
+      - 'assets/city-story.gif'
+      - 'assets/city-story.png'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare playable files
+        run: |
+          mkdir -p _site/assets
+          cp preview.html watch.html play.css play.js weather.js pixels.js city.js actors.js game.js _site/
+          cp assets/poses.js assets/city-story.gif assets/city-story.png _site/assets/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

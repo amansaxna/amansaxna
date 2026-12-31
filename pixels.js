@@ -1,18 +1,22 @@
 // A tiny integer raster shared by the game canvas and the offline film.
 globalThis.Pixels = class Pixels {
   constructor() {
-    const data = this.data = new Uint32Array(480*160);
+    const data = this.data = new Uint32Array(960*320);
     const lut = Object.create(null);
     const rgb = c => typeof c==='number'?c:(lut[c]??=parseInt(c.slice(1),16));
+    this.texel=(x,y,c)=>{if(x>=0&&y>=0&&x<960&&y<320)data[y*960+x]=c;};
     const dot = this.dot = (x,y,c) => {
       x=Math.round(x); y=Math.round(y);
-      if (x>=0 && y>=0 && x<480 && y<160) data[x+y*480]=rgb(c);
+      if (x>=0 && y>=0 && x<480 && y<160) {
+        const i=x*2+y*1920;
+        data[i]=data[i+1]=data[i+960]=data[i+961]=rgb(c);
+      }
     };
     const rect = this.rect = (x,y,w,h,c)=>{
       const ink=rgb(c), x0=Math.max(0,Math.round(x)), x1=Math.min(480,Math.round(x+w));
       if(x1<=x0)return;
       for(let k=Math.max(0,Math.round(y));k<Math.min(160,Math.round(y+h));k++)
-        data.fill(ink,k*480+x0,k*480+x1);
+        for(let j=0;j<2;j++)data.fill(ink,(2*k+j)*960+2*x0,(2*k+j)*960+2*x1);
     };
     this.line=(x,y,u,v,c)=>{
       let n=Math.ceil(Math.max(Math.abs(x-u),Math.abs(y-v)))||1;
