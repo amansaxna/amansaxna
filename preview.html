@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Shift · Aman's pixel city</title>
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><svg width="44" height="40" viewBox="0 0 22 20" aria-hidden="true"><path fill="#ffcc73" d="M4 0h2v3H4zm12 0h2v3h-2zM6 3h2v3H6zm8 0h2v3h-2z"/><path fill="#74f3d0" d="M4 5h14v2h2v3h2v2h-2v4h-3v3h-3v-3H8v3H5v-3H2v-4H0v-2h2V7h2z"/><path fill="#151326" d="M5 8h12v6H5z"/><path fill="#fff" d="M7 9h2v3H7zm6 0h2v3h-2z"/></svg><h1>Night Shift</h1></div>
+    <div class="tools"><button id="pause">Ⅱ Pause</button><button id="settings" aria-expanded="false" aria-controls="options">☼ Scene</button></div>
+  </header>
+  <section id="options" hidden aria-label="Scene and play settings">
+    <div class="row"><label>Sky <select id="sky"><option value="local">Device time</option><option value="night">Night</option><option value="day">Day</option></select></label>
+    <label>Weather <select id="weather"><option value="story">Story</option><option value="clear">Clear</option><option value="cloud">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Storm</option></select></label>
+    <label><input type="checkbox" id="assist"> Longer strikes</label>
+    <label><input type="checkbox" id="reduced"> Reduce motion</label></div>
+    <form id="lookup" class="row"><label>Sample city <input id="city" required maxlength="80" value="Reykjavík"></label><button>Load weather</button><button type="button" id="clear">Reset scene</button></form>
+    <small>Reykjavík is a demo. Only Load weather sends the entered city to <a href="https://open-meteo.com/">Open-Meteo</a>. No device location is requested.</small>
+    <p role="status" id="weatherStatus"></p>
+  </section>
+  <div class="cabinet">
+    <div id="arena">
+      <canvas width="480" height="160" aria-label="Aman fights three bugs to bring the city lights back."></canvas>
+      <button id="avatar" aria-label="Aman · punch" aria-describedby="status"></button>
+    </div>
+    <div class="readout"><span id="stage"></span><span id="status" role="status"></span><span id="hp" aria-live="polite"></span></div>
+  </div>
+  <div class="pad">
+    <div class="move"><button id="back" aria-label="Move backward">◀</button><button id="forward" aria-label="Move forward">▶</button></div>
+    <button id="attack">Punch</button>
+    <button hidden id="retry"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> Restart Act 2</button>
+  </div>
+  <footer><span><kbd>A</kbd> <kbd>D</kbd> or arrows to move · <kbd>Space</kbd> attack · <kbd>P</kbd> pause</span><a href="watch.html">Watch the story ↗</a></footer>
+</main>
+<script src="pixels.js"></script><script src="city.js"></script><script src="assets/poses.js"></script>
+<script src="actors.js"></script><script src="game.js"></script><script src="weather.js"></script><script src="play.js"></script>
+</body>
+</html>
