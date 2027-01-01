@@ -5,11 +5,12 @@
   <a href="https://amansaxna.github.io/amansaxna/preview.html"><strong>🎮 Enter the Arena</strong></a>
 </p>
 
-## Aman Saxena
+<h1 align="center">Aman Saxena</h1>
+<p align="center">Software Engineer at <strong>GE HealthCare</strong> · EEDP graduate</p>
 
-**Software Engineer at GE HealthCare** · EEDP graduate
+Those six little agents take the night shift so I can get some sleep. In real life, I build tools that give developers time back.
 
-I like building tools that give developers time back. The six little agents keeping the factory running overnight are my pixel-art take on that idea.
+I’ve worked across C++, Java, Python, web frontends and DevSecOps, and I’m happy to learn whatever stack the problem calls for.
 
 ### What I build
 
@@ -20,7 +21,7 @@ I like building tools that give developers time back. The six little agents keep
   </tr>
   <tr>
     <td align="center" width="56"><img src="assets/icons/connect.svg" width="48" height="48" alt=""></td>
-    <td><strong>Connected healthcare</strong><br>I automate security checks and release pipelines for software that connects ultrasound devices to the cloud.</td>
+    <td><strong>Connected healthcare</strong><br>I own features from design through release for a platform that connects ultrasound devices to the cloud. I also automate security checks and run release pipelines.</td>
   </tr>
   <tr>
     <td align="center" width="56"><img src="assets/icons/scanner.svg" width="48" height="48" alt=""></td>
@@ -43,7 +44,7 @@ Java · Python · C++ · JavaScript · SQL · Bash · PowerShell
 | <img src="assets/icons/api.svg" width="36" height="36" align="middle" alt=""> **Building APIs** | Spring Boot, Flask, FastAPI, REST, OpenAPI |
 | <img src="assets/icons/layout.svg" width="36" height="36" align="middle" alt=""> **Designing interfaces** | Angular, SvelteKit, React |
 | <img src="assets/icons/database.svg" width="36" height="36" align="middle" alt=""> **Working with data** | MySQL, MongoDB, Azure, Databricks |
-| <img src="assets/icons/imaging.svg" width="36" height="36" align="middle" alt=""> **Connecting imaging systems** | DICOM, DICOMweb (QIDO-RS, WADO-RS, STOW-RS), HL7, FHIR |
+| <img src="assets/icons/imaging.svg" width="36" height="36" align="middle" alt=""> **Healthcare & imaging systems** | DICOM, DICOMweb (QIDO-RS, WADO-RS, STOW-RS), HL7, FHIR |
 | <img src="assets/icons/project.svg" width="36" height="36" align="middle" alt=""> **Setting up projects** | Git, Cookiecutter, GitLab CI/CD templates |
 | <img src="assets/icons/services.svg" width="36" height="36" align="middle" alt=""> **Running services** | Docker, Linux (SLES), Nginx |
 | <img src="assets/icons/release.svg" width="36" height="36" align="middle" alt=""> **Automating releases** | GitLab CI/CD, Jenkins, code signing, SBOM generation |
@@ -66,4 +67,4 @@ During my master’s, I was a teaching assistant for two courses, *Cryptography*
 
 *Most of my professional work lives in private enterprise repositories.*
 
-[LinkedIn](https://www.linkedin.com/in/aman2saxena) · [Email](mailto:aman.saxena2898@gmail.com) · [Résumé](https://github.com/amansaxna/resume)
+[LinkedIn](https://www.linkedin.com/in/aman2saxena) · [Email](mailto:aman.saxena2898@gmail.com)
