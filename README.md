@@ -21,7 +21,7 @@ I’ve worked across C++, Java, Python, web frontends and DevSecOps, and I’m h
   </tr>
   <tr>
     <td align="center" width="56"><img src="assets/icons/connect.svg" width="48" height="48" alt=""></td>
-    <td><strong>Connected healthcare</strong><br>I own features from design through release for a platform that connects ultrasound devices to the cloud. I also automate security checks and run release pipelines.</td>
+    <td><strong>Connected healthcare</strong><br>I take features from design through release, build reusable toolkits and turn core components into a shared platform that other developers can extend. I also standardize development practices and automate security checks across repositories.</td>
   </tr>
   <tr>
     <td align="center" width="56"><img src="assets/icons/scanner.svg" width="48" height="48" alt=""></td>
