@@ -8,7 +8,6 @@
 <h1 align="center">Aman Saxena</h1>
 <p align="center">Software Engineer at <strong>GE HealthCare</strong> · EEDP graduate</p>
 
-Those six little agents take the night shift so I can get some sleep. In real life, I build tools that give developers time back.
 
 I’ve worked on everything from C++ code for medical imaging to cloud platforms and developer tools. Give me an interesting problem and I’ll happily switch stacks.
 
