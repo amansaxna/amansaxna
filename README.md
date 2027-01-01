@@ -10,7 +10,7 @@
 
 Those six little agents take the night shift so I can get some sleep. In real life, I build tools that give developers time back.
 
-I’ve worked across C++, Java, Python, web frontends and DevSecOps, and I’m happy to learn whatever stack the problem calls for.
+I’ve worked on everything from C++ code for medical imaging to cloud platforms and developer tools. Give me an interesting problem and I’ll happily switch stacks.
 
 ### What I build
 
