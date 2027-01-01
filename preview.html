@@ -23,17 +23,23 @@
   </section>
   <div class="cabinet">
     <div id="arena">
-      <canvas width="480" height="160" aria-label="Aman fights three bugs to bring the city lights back."></canvas>
+      <canvas width="960" height="320" aria-label="Aman fights three bugs to bring the city lights back."></canvas>
       <button id="avatar" aria-label="Aman · punch" aria-describedby="status"></button>
     </div>
     <div class="readout"><span id="stage"></span><span id="status" role="status"></span><span id="hp" aria-live="polite"></span></div>
   </div>
   <div class="pad">
-    <div class="move"><button id="back" aria-label="Move backward">◀</button><button id="forward" aria-label="Move forward">▶</button></div>
-    <button id="attack">Punch</button>
+    <div class="move"><button id="back" aria-label="Move backward">◀</button><button id="forward" aria-label="Move forward">▶</button><button id="jump" aria-keyshortcuts="Space">↑ Jump</button></div>
+    <button id="attack" aria-keyshortcuts="S">Punch</button>
     <button hidden id="retry"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> Restart Act 2</button>
   </div>
-  <footer><span><kbd>A</kbd> <kbd>D</kbd> or arrows to move · <kbd>Space</kbd> attack · <kbd>P</kbd> pause</span><a href="watch.html">Watch the story ↗</a></footer>
+  <details class="instructions">
+    <summary>How to play</summary>
+    <p>Move with A / D or the arrow keys. Strike with S or tap Aman. Jump with Space and pause with P.</p>
+    <p>Chain punches in Lantern Lane. In the duel, strike when prompted and slash again for a double hit. Jump to dodge a charge. Every third combo hit grants a shield in the duel.</p>
+    <p>Click the giant to aim the swarm, or strike to auto-aim. Use Scene for weather, longer strike windows, and reduced motion.</p>
+  </details>
+  <footer><span><kbd>A</kbd> <kbd>D</kbd> or ← → move · <kbd>S</kbd> strike · <kbd>Space</kbd> jump · <kbd>P</kbd> pause</span><a href="index.html">← A day with Aman</a><a href="watch.html">Watch the fight ↗</a></footer>
 </main>
 <script src="pixels.js"></script><script src="city.js"></script><script src="assets/poses.js"></script>
 <script src="actors.js"></script><script src="game.js"></script><script src="weather.js"></script><script src="play.js"></script>

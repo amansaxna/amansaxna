@@ -1,19 +1,62 @@
 /* Deterministic, dependency-free game state. Coordinates use a 480×160 scene. */
 (function (root) {
   class Game {
-    constructor() { this.replay(); }
+    constructor({film=false}={}) { this.film=film; this.replay(); }
+
+    get maxEnemy(){return this.act===3?1:this.film?3:this.act===1?12:24;}
+    get airborne(){return this.jumpTime>0;}
+    get poseTime(){
+      return this.elapsed*(this.film?1:this.action==='punch'?.68/.48:.68/.44);
+    }
+    get height(){
+      const u=this.jumpTime/.84;
+      return Math.round(4*u*(1-u)*39);
+    }
+    jump(){
+      if(this.paused||this.airborne||!['ready','fight'].includes(this.phase))return false;
+      this.jumpTime=.84;
+      return true;
+    }
+
+    _resetCombo(){
+      this.combo=0;
+      this.shield=false;
+      this.chain=0;
+      this.jumpTime=0;
+      this.lastHit=-Infinity;
+    }
+
+    _hit(action){
+      this.hits++;
+      this.combo=this.t-this.lastHit<=(this.act===1?1.4:6)?this.combo+1:1;
+      this.lastHit=this.t;
+      this.action=action;
+      this.elapsed=0;
+      const bonus=!this.film&&this.combo%3===0;
+      if(bonus&&this.act===2)this.shield=true;
+      this.enemy=Math.max(0,this.enemy-(bonus?2:1));
+      this.message=bonus?'Double hit!'+(this.shield?' Shield ready.':''):
+        this.act===1?'Keep punching for a combo!':this.chain===1&&!this.film?'Hit again for a double slash!':'Sword hit!';
+      if(!this.enemy){
+        this.phase='reward';this.cue='';this.age=0;
+        this.message=this.act===1?'Next level · Software Engineering Skill':'AI swarm earned';
+      }
+      return true;
+    }
 
     replay() {
       this.act = 1;
       this.phase = 'ready';
       this.hp = 3;
-      this.enemy = 3;
+      this.enemy = this.maxEnemy;
+      this._resetCombo();
       this.x = 105;
       this.moving = 0;
       this.t = 0;
       this.roundTime = 0;
       this.low = false;
       this.lockedBoss = null;
+      this.intercept = 0;
       this.age = 0;
       this.cue = '';
       this.action = '';
@@ -44,10 +87,11 @@
       this.moving = this.phase==='ready'||this.phase==='fight' ? dir : 0;
       this.x = Math.max(40, Math.min(270, this.x + this.moving * 140 * dt));
       this.elapsed += dt;
+      if(this.act!==2||this.phase!=='fight')this.jumpTime=Math.max(0,this.jumpTime-dt);
 
       if (this.act === 1 && this.phase === 'fight') {
         this.age += dt;
-        if (this.age >= 0.68) {
+        if (this.age >= (this.film?.68:.48)) {
           this.phase = 'ready'; this.age = 0; this.action = ''; this.elapsed = 0;
         }
       } else if (this.phase === 'reward') {
@@ -57,6 +101,7 @@
         this._advanceSwordFight(dt);
       } else if (this.act === 3 && this.phase === 'swarm') {
         this.age += dt;
+        if (this.age >= 1.5) this.enemy = 0;
         if (this.age >= 1.6) {
           this.phase = 'won'; this.cue = ''; this.action = 'dance'; this.enemy=0;
           this.message = 'City restored'; this.age = 0;
@@ -69,14 +114,8 @@
       if (this.paused || this.phase === 'dead' || this.phase === 'won') return false;
       if (this.act === 1) {
         if (this.phase !== 'ready') return false;
-        this.phase = 'fight'; this.age = 0; this.action = 'punch'; this.elapsed = 0;
-        this.hits += 1; this.enemy = Math.max(0, 3 - this.hits);
-        this.message = `Punch ${this.hits} of 3`;
-        if (this.hits === 3) {
-          this.phase = 'reward'; this.age = 0; this.action = 'punch';
-          this.message = 'Next level · Software Engineering Skill';
-        }
-        return true;
+        this.phase = 'fight'; this.age = 0;
+        return this._hit('punch');
       }
       if (this.act === 3) {
         const {bx,by}=this.positions();
@@ -90,15 +129,10 @@
         return true;
       }
       if (this.phase !== 'fight') return false;
-      if (this.cue === 'strike' && !this.cycleHit) {
-        this.cycleHit = true; this.enemy -= 1; this.hits += 1;
-        this.action = 'slash'; this.elapsed = 0;
-        this.message = `Sword hit ${this.hits} of 3`;
-        if (this.enemy <= 0) {
-          this.enemy = 0; this.phase = 'reward'; this.cue = ''; this.age = 0;
-          this.action = 'slash'; this.message = 'AI swarm earned';
-        }
-        return true;
+      if (this.cue === 'strike' && (!this.cycleHit||(!this.film&&this.chain<2&&this.elapsed>=.44))) {
+        this.intercept = this.positions().charge;
+        this.cycleHit = true; this.chain++;
+        return this._hit('slash');
       }
       if (this.cue === 'wait' && !this.earlyWarning) {
         this.earlyWarning = true;
@@ -120,15 +154,16 @@
         return {x,...boss,step:0,hit:0,charge:0};
       }
       const attacking=this.action==='punch'||this.action==='slash';
-      const a=attacking&&!low?this.elapsed:10;
+      const a=attacking&&!low?this.poseTime:10;
       const step=ease((a-.08)/.22)*(1-ease((a-.4)/.28));
       const hit=ease((a-.31)/.11)*(1-ease((a-.43)/.25));
-      const damage=this.action==='hurt'||this.action==='dead';
+      const damage=['hurt','dead','dodge','block'].includes(this.action);
       const charge=damage&&!low?1-ease((this.elapsed-.09)/.31):0;
       const duel=act===2&&this.phase==='fight';
       const run=duel&&this.cue==='strike'&&!this.cycleHit&&!low?
         ease((this.age-(this.assist?4:1.3)+.48)/.48):0;
-      const approach=Math.max(charge,run);
+      const intercept=this.action==='slash'&&!low?this.intercept*(1-ease(a/.3)):0;
+      const approach=Math.max(charge,run,intercept);
       const patrol=act===1?133+39*Math.cos(t*2.5):149+32*Math.cos(t*1.9);
       const gap=Math.min(415-x,patrol);
       const reach=act===1?40:62;
@@ -160,11 +195,12 @@
 
     restart() {
       if (this.act !== 2 || this.phase !== 'dead') return false;
-      this.hp = 3; this.enemy = 3; this.phase = 'ready'; this.age = 0;
+      this._resetCombo();
+      this.hp = 3; this.enemy = this.maxEnemy; this.phase = 'ready'; this.age = 0;
       this.cue = ''; this.action = ''; this.elapsed = 0; this.hits = 0;
       this.cycleHit = false; this.earlyWarning = false; this.cycle = 0;
       this.target = null; this.moving = 0; this.paused = false;
-      this.x=105; this.roundTime=0;
+      this.x=105; this.roundTime=0; this.intercept=0;
       this.message = 'Restart Act 2 · sword retained';
       return true;
     }
@@ -178,10 +214,11 @@
     }
 
     _enterNextAct() {
+      this._resetCombo();
       this.roundTime=0;
       this.age = 0; this.action = ''; this.elapsed = 0;
       if (this.act === 1) {
-        this.act = 2; this.phase = 'ready'; this.hp = 3; this.enemy = 3; this.hits = 0;
+        this.act = 2; this.phase = 'ready'; this.hp = 3; this.enemy = this.maxEnemy; this.hits = 0;
         this.message = 'Act 2 · sword ready · click Aman to fight';
       } else if (this.act === 2) {
         this.act = 3; this.phase = 'ready'; this.enemy = 1; this.hits = 0; this.cycleHit=false;
@@ -195,18 +232,25 @@
       while (remaining > 0 && this.phase === 'fight' && guard++ < 20) {
         const duration = this.cue === 'wait' ? 0.8 : this.cue === 'strike' ? (this.assist ? 4 : 1.3) : 0.4;
         const step = Math.min(remaining, Math.max(0, duration - this.age));
+        this.jumpTime=Math.max(0,this.jumpTime-step);
         this.age += step; remaining -= step;
         if (this.age + 1e-9 < duration) break;
         this.age = 0;
         if (this.cue === 'wait') {
-          this.cue = 'strike'; this.cycleHit = false; this.earlyWarning = false;
+          this.cue = 'strike'; this.cycleHit = false; this.earlyWarning = false; this.chain=0;
           this.message = 'STRIKE';
         } else if (this.cue === 'strike') {
-          if (!this.cycleHit) {
+          if (!this.cycleHit && (this.height>=12||this.shield)) {
+            const dodged=this.height>=12;
+            if(!dodged)this.shield=false;
+            this.action=dodged?'dodge':'block';this.elapsed=0;
+            this.message= dodged?'Jump dodge!':'Shield blocked the charge!';
+          } else if (!this.cycleHit) {
+            this.combo=0;
             this.hp -= 1; this.action = 'hurt'; this.elapsed = 0; this.cycle += 1;
             this.message = `Miss · ${this.hp} health remaining`;
             if (this.hp <= 0) {
-              this.hp = 0; this.phase = 'dead'; this.cue = '';
+              this.hp = 0; this.phase = 'dead'; this.cue = '';this.jumpTime=0;
               this.action = 'dead'; this.age = 0; this.message = 'Down at Act 2';
               break;
             }

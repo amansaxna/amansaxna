@@ -18,97 +18,98 @@ function sword(p,x,y,a,size=1){
   p.ellipse(...pt(4,0),2,2,'#fc7542');p.dot(...pt(4,0),white);
   p.ellipse(...pt(-6,0),2,2,gold);
 }
-// Place the portrait head and jacket over articulated legs, shoulders and fists.
-// The back foot anchors the wind-up. The lead foot plants before the hand hits.
+// Draw the extracted poses at their native atlas resolution (72×108).
+// Only detach the sleeves while the character is actively gesturing.
 function hero(p,g,x,foot,t,k,low) {
-  const dance=g.phase==='won', dead=g.phase==='dead';
-  const slash=g.action==='slash', punch=g.action==='punch';
-  const a=!low&&(slash||punch)?g.elapsed:10;
+  const dance=g.phase==='won',dead=g.phase==='dead';
+  const slash=g.action==='slash',punch=g.action==='punch';
+  const a=!low&&(slash||punch)?g.poseTime:10;
   const blade=g.act===2||(g.act===1&&g.phase==='reward'&&g.age>=1.4);
   const wind=Math.max(0,1-Math.abs(a-.1)/.1);
   const extend=Math.max(0,Math.min(1,(a-.17)/.12,(.53-a)/.16));
   const sway=dance?sin(t*9):0;
   const hurt=g.action==='hurt'&&!low?Math.max(0,1-g.elapsed/.4):0;
-  const walk=low?0:g.moving;
-  const stride=sin(15*t)*walk;
-  const beat=sin(t*5.8);
-  const drop=R(2+beat+wind*3+k*3+hurt*3-Math.abs(sway)*5);
-  const lean=R(2+beat*1.5+extend*6-wind*5+sway*5-hurt*9);
-  const hip=foot-23+drop;
+  const air=!low&&g.airborne&&k<.7;
+  const walking=g.moving&&!low;
+  const swing=walking?[0,1,0,2][Math.floor(t*8)%4]:0;
+  const attackPose=a<.65&&k>.05;
+  const index=dead?0:air?(g.jumpTime>.42?1:2):dance?(sway>.4?1:sway<-.4?2:0):attackPose?2:swing;
+  const pose=poses[index];
+  const beat=low?0:sin(t*5.8);
+  const lean=R(extend*5-wind*3+sway*4-hurt*7);
+  const drop=R(beat+wind*2+k*2+hurt*2-Math.abs(sway)*4);
   const y=foot-54+drop;
-  if(dead){
-    for(let i=0;i<poses[0].length;i++){
-      const c=poses[0][i];
-      if(c>=0)p.dot(x+Math.floor(i/36)-27,foot-10+i%36-18,c);
-    }
-    sword(p,x+19,foot-3,0);
-    return;
-  }
-  function joint(ax,ay,bx,by,c,w=3){
-    stroke(p,ax,ay,bx,by,w+1,navy);
-    stroke(p,ax,ay,bx,by,w,c);
-    p.line(ax,ay-w+1,bx,by-w+1,'#655d80');
-  }
-  for(const side of [-1,1]){
-    const ankle=x+R(side*(11+k*5+stride*9)+sway*4);
-    const toe=foot-3-R(Math.max(0,side*cos(t*15)*walk)*6+Math.max(0,side*sway)*10);
-    const knee=x+R(side*(7+4*k)+4+side*stride*6+drop);
-    const cloth=side===1?'#34314a':'#232139';
-    joint(x+side*3,hip-2,knee,hip+9,cloth);
-    joint(knee,hip+9,ankle,toe-2,cloth,2);
-    p.rect(ankle-4,toe-3,8,5,navy);
-    p.rect(ankle-3,toe,10,3,navy);
-    p.rect(ankle-2,toe-1,6,1,'#6c647d');
-    p.rect(ankle-3,toe+2,10,1,'#9790ad');
-  }
-  const pose=poses[walk?stride>0?1:2:0];
-  for(let j=0;j<34;j++){
-    const offset=R(lean*Math.min(1,(34-j)/20));
-    const half=j<13?7:j<17?8:6;
-    for(let i=18-half;i<=18+half;i++){
-      const col=pose[i+36*j];
-      if(col<0)continue;
-      const px=x+18-i+offset;
-      if(i===18+half||pose[i+1+36*j]<0)p.dot(px-1,y+j,'#a09cc9');
-      p.dot(px,y+j,col);
+  const raised=dance||blade||a<.68||g.phase==='swarm'||(g.act===1&&g.hits&&!walking);
+  const top=2*y;
+  // Keep every original pixel of the relaxed figure, including the shoes.
+  for(let row=0;row<108;row++){
+    const offset=R(2*lean*Math.min(1,(65-Math.min(row,65))/40));
+    const bend=R(drop*2*Math.max(0,(row-65)/42));
+    for(let i=0;i<72;i++){
+      let c=pose[row*72+i];
+      if(c<0)continue;
+      if(dead){p.texel(2*x+row-54,foot*2-21+i-36,c);continue;}
+      const dx=36-i;
+      if(raised&&row>=31&&row<=66&&Math.abs(dx)>11)continue;
+      // In two poses the resting hand overlaps the jacket at the waist.
+      if(raised&&row>=52&&row<=66&&i>=43)c=pose[row*72+41];
+      const tuck=air&&row>70?R(Math.max(0,1-Math.abs(row-89)/19)*9):0;
+      const px=x*2+dx+offset+tuck;
+      const py=top+row-bend;
+      if(i===71||pose[row*72+i+1]<0)p.texel(px-1,py,0x887fa7);
+      p.texel(px,py,c);
+      if(drop<0)p.texel(px,py+1,c);
     }
   }
-  // Spectacles and a rim light keep the face readable at README width.
-  p.rect(x+lean-2,y+5,7,1,'#bcd2dd');
-  p.dot(x+lean+3,y+6,white);
-  p.line(x-5+R(lean*.8),y+14,x,y+26,'#58526e');
-  const shoulder=x+lean;
+  if(dead){sword(p,x+19,foot-3,0);return;}
+  if(!raised)return;
+  // Rotate two strips of the original sleeve about shoulder and elbow.
+  // Sample back into the strip so diagonal poses never develop gaps.
+  function sleeve(side,ax,ay,bx,by,first,last){
+    const len=Math.hypot(bx-ax,by-ay)||1;
+    const u=(bx-ax)/len,v=(by-ay)/len;
+    for(let yy=Math.min(ay,by)-6;yy<=Math.max(ay,by)+6;yy++){
+      for(let xx=Math.min(ax,bx)-6;xx<=Math.max(ax,bx)+6;xx++){
+        const l=(xx-ax)*u+(yy-ay)*v, w=-(xx-ax)*v+(yy-ay)*u;
+        if(l< -2||l>len+2||Math.abs(w)>4.5)continue;
+        const row=R(first+(last-first)*Math.min(1,Math.max(0,l/len)));
+        const col=R(36-side*(row<44?12:14)+w);
+        const sample=poses[0][row*72+col];
+        p.texel(xx,yy,Math.abs(w)>3.6?0x13111e:sample<0?0x252332:sample);
+      }
+    }
+  }
   function arm(side,ex,ey,hx,hy){
-    const cloth=side<0?'#36344e':'#26253d';
-    joint(shoulder+side*4,y+16,x+ex,y+ey,cloth);
-    joint(x+ex,y+ey,x+hx,y+hy,cloth,2);
-    p.ellipse(x+hx,y+hy,3,3,navy);
-    p.rect(x+hx-2,y+hy-2,5,5,'#c16e50');
-    p.rect(x+hx-2,y+hy-2,5,2,'#ffc98a');
-    p.rect(x+hx+2,y+hy,1,2,'#ffae72');
+    const elbowX=2*x+R(ex*2),elbowY=top+R(ey*2);
+    const handX=2*x+R(hx*2),handY=top+R(hy*2);
+    sleeve(side,2*(x+lean+side*5),top+32,elbowX,elbowY,31,45);
+    sleeve(side,elbowX,elbowY,handX,handY,45,58);
+    for(let row=57;row<=66;row++)for(let i=17;i<=24;i++){
+      const col=poses[0][row*72+i];
+      if(col>=0)p.texel(handX+21-i,handY+row-61,col);
+    }
   }
   if(dance){
     arm(-1,-13,16+sway*7,-15,4+sway*12);
     arm(1,13,16-sway*7,15,4-sway*12);
   }else if(g.act===3){
-    const send=g.phase==='swarm'?1:0;
     arm(-1,-10,22,-7,29);
-    arm(1,13,19,18+send*5,10+send*6);
-    spark(p,x+18+send*5,y+3+send*6,3,mint);
+    arm(1,13,19,23,16);
+    spark(p,x+23,y+10,3,mint);
   }else{
-    const cross=punch&&g.hits===2;
-    const glove=cross?-1:1;
-    const finisher=punch&&g.hits===3;
-    const hx=R(lean+10+extend*(blade?3:10)-wind*7);
-    const hy=R((blade?19:13)+extend*(blade?4:finisher?-3:6)+wind*7);
+    const glove=punch&&g.hits%2===0?-1:1;
+    const rising=blade&&slash&&g.chain===2;
+    const hx=R(lean+10+extend*(blade?4:11)-wind*7);
+    const hy=R((blade?19:13)+extend*(blade?(rising?-1:4):g.hits%3===0?1:8)+wind*7);
     arm(-glove,lean-7,23,lean+1,14+hurt*8);
     arm(glove,lean+8+extend*3-wind*7,22+wind*3-extend*4,hx,hy);
     if(blade){
+      const sweep=Math.min(1,Math.max(0,(a-.14)/.22))*Math.min(1,(.68-a)/.27);
       const angle=g.act===1?-1.37:slash&&a<.68?
-        -1.03-wind*1.05+Math.min(1,Math.max(0,(a-.14)/.22))*1.48*Math.min(1,(.68-a)/.27):-1.03+beat*.07;
+        rising?.92-1.6*sweep-1.95*Math.max(0,(a-.41)/.27):-1.03-wind*1.05+sweep*1.48:-1.03+beat*.07;
       if(slash&&a>.16&&a<.48){
         for(let i=0;i<32;i++){
-          const b=angle-i*.05;
+          const b=angle+(rising?1:-1)*i*.05;
           const radius=36-i*.22;
           p.ellipse(x+hx+radius*cos(b),y+hy+radius*sin(b),i<18?2:1,1,i<10?white:mint);
         }
@@ -190,70 +191,95 @@ function ribbon(p,s,y,c,scale=1) {
   p.rect(240-w/2,y-4,2,7*scale+9,c);p.rect(238+w/2,y-4,2,7*scale+9,c);
   p.text(s,240,y,c,scale);
 }
+function lifeBars(p,g) {
+  function meter(right,name,hp,max,color,hi) {
+    const at=x=>right?479-x:x;
+    const shape=(pts,c)=>p.poly(pts.map(([x,y])=>[at(x),y]),c);
+    shape([[7,4],[216,4],[204,22],[15,22]],navy);
+    shape([[12,7],[210,7],[202,18],[19,18]],'#443852');
+    const length=R(138*hp/max);
+    for(let j=0;j<9;j++){
+      const a=at(67-j*.55), b=at(67-j*.55+length);
+      p.rect(Math.min(a,b),8+j,length,1,j<2?hi:color);
+    }
+    const divisions=Math.min(max,6);
+    for(let j=1;j<divisions;j++){
+      const a=67+j*138/divisions;
+      p.line(at(a),8,at(a-5),17,navy);
+    }
+    shape([[9,5],[64,5],[56,20],[16,20]],navy);
+    p.text(name,at(36),9,white);
+  }
+  meter(false,'AMAN',g.hp,3,'#23bfaf',mint);
+  meter(true,g.act===3?'BOSS':'BUG',g.enemy,g.maxEnemy,'#ed4872','#ffb084');
+  p.poly([[218,4],[262,4],[253,23],[227,23]],navy);
+  p.text('0'+g.act,240,6,gold,2);
+}
 globalThis.scene = (p,g,env) => {
   const low=env.low, t=low?0:env.t, won=g.phase==='won', reward=g.phase==='reward', act=g.act;
-  const lights=won?9:(act-1)*3+Math.min(3,g.hits);
+  const lights=won?9:(act-1)*3+Math.round(3*(1-g.enemy/g.maxEnemy));
   drawCity(p,{...env,t,act,lights,won});
   const strike=g.action==='punch'||g.action==='slash';
-  const k=strike&&!low?Math.min(1,g.elapsed/.1,Math.max(0,(.34-g.elapsed)/.14)):0;
-  const hurt=g.action==='hurt'&&g.elapsed<.4;
-  const charge=(!low&&hurt)?sin(PI*g.elapsed/.4):0;
-  const x=R(g.x+(355-g.x-(act===1?40:65))*k-9*charge);
-  const bx=R(355-(355-g.x-35)*charge+(low?0:Math.max(0,1-Math.abs(g.elapsed-.21)/.1)*(strike?6:0)));
-  const foot=139;
-  const impact=low?0:.2;
+  const {x,bx,by,step:k,hit,charge}=g.positions(low);
+  const hurt=(g.action==='hurt'||g.action==='dead')&&g.elapsed<.22;
+  const lift=low?0:Math.round(g.height*(1-k));
+  const foot=139-lift;
+  const impact=low?0:.55;
   if(!won&&(!reward||g.age<impact)){
     p.ellipse(bx,140,act===3?50:act*13,3,navy);
-    bug(p,act,bx,foot,t,g.cue==='wait'||hurt,k>.65);
-    if(act!==3)for(let i=0;i<3;i++){
-      p.rect(bx-13+i*9,foot-(act===1?44:62),8,5,navy);
-      if(i<g.enemy)p.rect(bx-12+i*9,foot-(act===1?43:61),6,3,rose);
-    }
+    bug(p,act,bx,by+[0,18,27,54][act],t,g.cue==='wait'||hurt,hit>.5,charge);
   }
-  if(k>.5||hurt){
-    const ix=hurt?x+10:bx-(act===1?14:22);
-    for(let i=0;i<9;i++){
-      const a=i*PI*2/9;
-      p.line(ix+cos(a)*4,116+sin(a)*4,ix+cos(a)*16,116+sin(a)*16,i%2?gold:white);
-    }
-  }
-  p.ellipse(x,140,16,3,navy);
+  p.ellipse(x,140,16-R(lift/6),3,navy);
   hero(p,g,x,foot,t,k,low);
-  if((act===3&&!won)||(act===2&&reward&&g.age>.35))
-    swarm(p,x,t,g.phase==='swarm'?(low?.56:Math.min(1,g.age/1.5)):0,g.target||{x:355,y:85});
+  if(g.shield){
+    p.poly([[x-6,foot-66],[x+6,foot-66],[x+5,foot-59],[x,foot-55],[x-5,foot-59]],mint);
+    p.line(x,foot-64,x,foot-59,navy);
+  }
+  if(!low&&((strike&&g.poseTime>=.28&&g.poseTime<.48)||hurt)){
+    const ix=hurt?x+10:bx-(act===1?15:23), iy=hurt?112:by-4;
+    const r=10+(hurt?g.elapsed:g.poseTime-.28)*75;
+    for(let i=0;i<10;i++){
+      const a=i*PI/5+.3;
+      p.line(ix+cos(a)*4,iy+sin(a)*4,ix+cos(a)*r,iy+sin(a)*r,i%2?gold:white);
+    }
+    spark(p,ix,iy,5,white);
+  }
+  if((act===3&&!won)||(act===2&&reward&&g.age>.65))
+    swarm(p,x,t,g.phase==='swarm'?(low?.56:Math.min(1,g.age/1.5)):0,g.target||{x:bx,y:by},bx,by);
   if(g.action==='miss'&&g.elapsed<.7)spark(p,g.target.x,g.target.y,5,rose);
-  if(reward||won){
-    const age=low?.65:g.age;
+  if((reward&&g.age>.5)||won){
+    const age=low?.65:won?g.age:g.age-.5;
     for(let i=0;i<48;i++){
-      const xx=won?(i*43)%475:355+cos(i*7)*(15+age*45);
+      const xx=won?(i*43)%475:bx+cos(i*7)*(15+age*45);
       const yy=won?(i*29+age*43)%140:111-(i%11)*age*15+age*age*38;
       p.rect(xx,yy,2+i%2,3,[gold,rose,mint,white][i%4]);
     }
     if(reward&&g.age>.24){
-      ribbon(p,act===1?'NEXT LEVEL':'POWER UP',25,gold);
+      ribbon(p,act===1?'NEXT LEVEL':'POWER UP',29,gold);
       ribbon(p,act===1?'Software Engineering Skill':'AI SWARM',45,white,2);
-      if(act===1&&g.age<1.15){
-        const u=low?0:Math.max(0,(g.age-.75)/.4);
+      if(act===1&&g.age<1.4){
+        const u=low?0:Math.max(0,(g.age-1)/.4);
         const sx=226+(x+9-226)*u, sy=118-25*u;
         sword(p,sx,sy,-.87,1.45-.45*u);spark(p,sx+31,sy-38,4,mint);
       }
     }
     if(won)ribbon(p,'CITY RESTORED',40,gold,2);
   }
-  if(!won){
-    p.rect(8,6,86,15,navy);p.text('LIFE',13,10,white,1,false);
-    for(let i=0;i<3;i++)p.rect(42+i*16,10,13,7,i<g.hp?rose:'#443b55');
-    p.rect(412,6,60,15,navy);p.text('ACT 0'+act,442,10,gold);
-  }
+  if(!won||g.age<.75)lifeBars(p,g);
+  if(!g.film&&!won&&!reward&&g.combo>1&&g.t-g.lastHit<(act===1?1.4:6))
+    ribbon(p,g.combo+' HIT COMBO'+(g.combo%3===0?' +1':''),146,g.combo%3===0?gold:mint);
   if(g.paused)ribbon(p,'PAUSED',64,white,2);
   else if(g.phase==='dead')ribbon(p,'DOWN AT ACT 2',44,rose,2);
   else if(act===2&&g.phase==='fight'){
-    const cue=g.cycleHit?'HIT!':g.cue==='strike'?'STRIKE':g.cue==='wait'?'WAIT':'OUCH';
-    ribbon(p,cue,26,cue==='STRIKE'?mint:gold,2);
-  } else if(!env.film&&g.phase==='ready'&&act<3){
-    const y=72+(low?0:R(sin(t*4)*2));
-    for(let j=0;j<5;j++)p.rect(x-5+j,y+j,11-j*2,1,gold);
+    const again=g.cue==='strike'&&!g.film&&g.chain===1&&g.elapsed>=.44;
+    const cue=again?'AGAIN!':g.cycleHit?'HIT!':g.cue==='strike'?'STRIKE':g.cue==='wait'?'WAIT':
+      g.action==='dodge'?'DODGED':g.action==='block'?'BLOCK':'OUCH';
+    ribbon(p,cue,32,cue==='STRIKE'?mint:gold,2);
+    if(g.cue==='strike'&&!g.cycleHit){
+      const timeLeft=1-g.age/(g.assist?4:1.3);
+      p.rect(200,51,80,4,navy);p.rect(201,52,R(timeLeft*78),2,timeLeft<.35?rose:mint);
+    }
   }
-  return x;
+  return {x,lift};
 };
 })();

@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;font:15px/1.5 ui-monospace,Menlo,monospace;color:#fff0d5;background:#0e0d1b;--mint:#88f4d5}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 45% 45%,#302342,transparent 73%)}
+main{width:min(1120px,94vw);padding:32px 0}
+header,nav,h1,.strip,#seek div,#places,.pad,form{display:flex;align-items:center;gap:12px}
+header,.strip,#seek div{justify-content:space-between}
+h1{font:800 clamp(24px,4vw,42px)/1.1 system-ui;letter-spacing:-.055em;margin:0}
+svg{width:1.06em}header{margin-bottom:24px}
+a{color:var(--mint)}
+button,input,select,nav a{font:inherit;color:inherit;background:#252137;border:1px solid #554967;border-radius:7px;padding:9px 13px;min-height:44px;accent-color:var(--mint)}
+button,nav a,canvas,#time{cursor:pointer;touch-action:manipulation}
+nav a{text-decoration:none;color:var(--mint);background:#1c2a34;border-color:#345153}
+button:hover,nav a:hover,button[aria-current=true]{background:#433457;border-color:#d9a5a2}
+:focus-visible{outline:3px solid #ffc784;outline-offset:3px}
+.frame{border:1px solid #685172;border-radius:12px;overflow:hidden;background:#1b182c;box-shadow:0 24px 60px #07061166}
+canvas,img{display:block;width:100%;image-rendering:pixelated}
+.strip{padding:14px 18px;border-top:1px solid #43334f}
+#caption{text-align:center}
+#mode,#use{color:#231929;background:#ffbd86;border-color:#ffdb94;font-weight:bold;box-shadow:0 3px #a2504d}
+#mode:hover,#use:hover{background:#ffdaa0}
+#seek,#manual{margin:18px 0}
+#time{display:block;width:100%;padding:0;margin:0;min-height:30px}
+#seek div,footer,small{color:#bdb2cf;font-size:13px}
+footer{margin-top:26px;text-align:center}
+#panel{margin-bottom:18px;background:#1c172b;padding:18px;border-radius:10px}
+#panel label{display:inline-block;margin:4px}
+#city{width:145px}
+#conditions{font-size:13px;color:var(--mint);margin:8px 0 0}
+#places,.pad,form,header{flex-wrap:wrap}
+#places,.pad{justify-content:center;gap:7px;margin:12px 0}
+#places button{font-size:13px;padding:7px 10px}
+.pad button{min-width:62px;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:720px){main{width:96vw;padding:20px 0}header{justify-content:center;gap:15px;margin-bottom:15px}button,nav a,select,input{font-size:13px;padding:7px 10px}.strip{flex-wrap:wrap;gap:10px;padding:12px}#caption{width:100%;order:-1;font-size:13px}#seek div,footer{font-size:11px}#places{display:grid;grid-template-columns:repeat(3,1fr)}#places button{padding:4px}#panel{padding:10px}}

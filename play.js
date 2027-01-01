@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const g=new Game(), sky=new Sky(), p=new Pixels();
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
-const img=ctx.createImageData(480,160), avatar=$('avatar');
+const img=ctx.createImageData(canvas.width,canvas.height), avatar=$('avatar');
 const keys=new Set(), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 $('reduced').checked=reduce.matches;
 reduce.addEventListener('change',e=>{$('reduced').checked=e.matches;});
@@ -13,12 +13,15 @@ function refresh(){
   const method=g.act===1?'Punch':g.act===2?(g.phase==='ready'?'Start duel':'Slash'):'Send swarm';
   const label=won?'Replay':method;
   const status=g.paused?'Paused · press P to resume':
-    g.act===2&&g.phase==='ready'?'Click Aman to begin. Slash on STRIKE.':
+    g.act===1&&g.phase==='ready'&&!g.hits?'Tap Aman or S · every third combo hit deals double':
+    g.act===2&&g.phase==='ready'?'Start with S or Aman. Slash twice on STRIKE or jump to dodge.':
     g.act===3&&g.phase==='ready'&&g.action!=='miss'?'Click the giant to aim, or Aman to auto-aim.':
     g.phase==='won'?'City restored!':g.message;
   set('stage',['','01 / Lantern Lane','02 / The Crossing','03 / Beacon Square'][g.act]);
   set('status',status);
-  set('hp',won?'Complete':'Life '+g.hp+'/3');
+  set('hp',won?'Complete':'Aman '+g.hp+'/3'+(g.shield?' + shield':'')+' · '+(g.act===3?'Boss ':'Bug ')+g.enemy+'/'+g.maxEnemy);
+  $('jump').disabled=dead||won||locked||g.paused;
+  set('jump',g.airborne?'In air':'↑ Jump');
   set('attack',locked?'…':label);
   set('pause',g.paused?'▶ Resume':'Ⅱ Pause');
   $('pause').disabled=dead;
@@ -42,6 +45,7 @@ function attack(){
   refresh();
 }
 avatar.onclick=attack;
+$('jump').onclick=()=>{g.jump();refresh();};
 $('attack').onclick=attack;
 $('retry').onclick=()=>{g.restart();refresh();avatar.focus();};
 $('assist').onchange=()=>{g.assist=$('assist').checked;};
@@ -55,8 +59,9 @@ window.addEventListener('blur',()=>{keys.clear();held=0;});
 canvas.onclick=e=>{
   const b=canvas.getBoundingClientRect();
   const x=(e.clientX-b.left)*480/b.width,y=(e.clientY-b.top)*160/b.height;
+  const {bx,by}=g.positions();
   if(g.act===3)g.aim(x,y);
-  else if(Math.abs(x-355)<36&&y>65)g.attack();
+  else if((Math.abs(x-g.x)<=24&&y>=45)||(Math.abs(x-bx)<=32&&Math.abs(y-by)<=34))g.attack();
   refresh();
 };
 for(const [id,d] of [['back',-1],['forward',1]]){
@@ -72,14 +77,16 @@ const movement={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input, select, textarea'))return;
   if(movement[e.code]){e.preventDefault();if(!keys.has(e.code))nudge(movement[e.code]);keys.add(e.code);return;}
-  if(e.repeat&&['Space','Enter','KeyP','KeyR'].includes(e.code)){e.preventDefault();return;}
+  if(e.repeat&&['Space','Enter','KeyP','KeyR','KeyS'].includes(e.code)){e.preventDefault();return;}
   if(e.code==='KeyP'){e.preventDefault();pause();}
   if(e.code==='KeyR'&&g.phase==='dead')$('retry').click();
-  if(e.code==='Space'||e.code==='Enter'){
-    if(e.target.closest('a,button')&&!['avatar','attack','back','forward'].includes(e.target.id))return;
-    e.preventDefault();
-    if(g.phase==='dead')$('retry').click();
-    else attack();
+  if(e.code==='KeyS'&&g.phase!=='won'){e.preventDefault();attack();}
+  if(e.code==='Space'){
+    if(e.target.closest('a,button')&&!['avatar','attack','back','forward','jump'].includes(e.target.id))return;
+    e.preventDefault();g.jump();refresh();
+  }
+  if(e.code==='Enter'&&!e.target.closest('a,button')){
+    e.preventDefault();if(g.phase==='dead')$('retry').click();else attack();
   }
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -104,8 +111,10 @@ function loop(now){
     g.update(dt,direction);
     const env=sky.state(new Date(),g.act,$('sky').value,$('weather').value);
     set('weatherStatus',env.label);
-    scene(p,g,{...env,t:g.t,low:$('reduced').checked});
-    avatar.style.left=g.x/4.8+'%';
+    g.low=$('reduced').checked;
+    const {x,lift}=scene(p,g,{...env,t:g.t,low:g.low});
+    avatar.style.left=x/4.8+'%';
+    avatar.style.bottom=(10+lift/1.6)+'%';
     for(let i=0,j=0;i<p.data.length;i++){
       const rgb=p.data[i];img.data[j++]=rgb>>>16;img.data[j++]=rgb>>>8&255;img.data[j++]=rgb&255;img.data[j++]=255;
     }

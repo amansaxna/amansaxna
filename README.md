@@ -1,3 +1,3 @@
-<img width="100%" src="assets/city-story.gif" alt="Aman boxes a tiny bug, earns the Software Engineering Skill sword, wins a duel and directs a pixel swarm to relight the city. He celebrates with a dance." />
+<a href="https://amansaxna.github.io/amansaxna/"><img width="100%" src="assets/workday.gif" alt="A day with Aman. He wakes, reads over coffee, sketches a plan and meets six agents. They fix a bug and light up the city. The factory runs while Aman sleeps."></a>
 
-[View the still artwork](assets/city-story.png)
+**[☕ Walk with Aman](https://amansaxna.github.io/amansaxna/)** · **[Enter the arena ↗](https://amansaxna.github.io/amansaxna/preview.html)** · [Still artwork](assets/workday.png)

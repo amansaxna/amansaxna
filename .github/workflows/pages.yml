@@ -1,0 +1,48 @@
+name: Deploy Night Shift
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - 'tests/**'
+      - 'assets/workday.*'
+      - 'assets/poses.js'
+      - 'assets/night-shift-gameplay.gif'
+      - 'assets/night-shift-gameplay.png'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Test game
+        run: node --test tests/*.test.mjs
+      - name: Prepare playable files
+        run: |
+          mkdir -p _site/assets
+          cp index.html preview.html watch.html play.css play.js weather.js pixels.js city.js actors.js game.js stops.js day.js factory.js walk.js climate.js loft.js studio.js loft.css _site/
+          cp assets/workday.gif assets/workday.png assets/poses.js assets/night-shift-gameplay.gif assets/night-shift-gameplay.png _site/assets/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
