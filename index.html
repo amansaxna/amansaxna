@@ -5,32 +5,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A day with Aman</title>
 <link rel="stylesheet" href="loft.css">
+<link rel="stylesheet" href="controls.css">
 </head>
 <body>
 <main>
 <header>
 <h1><svg viewBox="0 0 24 22" aria-hidden="true"><path fill="#f7a871" d="M5 0h2v4H5zm5 2h2v4h-2zm5-2h2v4h-2zM1 8h22v7h-5v2h-2v2H4v-2H2v-7H1zM0 20h20v2H0z"/><path fill="#281d35" d="M18 10h3v3h-3z"/><path fill="#ffefd1" d="M3 9h13v2H3zm1 3h2v4H4z"/></svg>A day with Aman</h1>
-<nav><button id="settings" aria-controls="panel" aria-expanded="false">☼ Scene</button><a href="preview.html">Play Night Shift ↗</a></nav>
+<nav><a href="preview.html">Play Night Shift ↗</a></nav>
 </header>
-<section id="panel" hidden>
-<label>Sky <select id="sky"><option value="story">Story clock</option><option value="local">Device time</option><option value="day">Day</option><option value="night">Night</option></select></label>
-<label>Weather <select id="weather"><option value="story">Story</option><option value="clear">Clear</option><option value="cloud">Clouds</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="snow">Snow</option></select></label>
-<label><input type="checkbox" id="low"> Reduce motion</label>
-<form id="lookup"><label>Sample city <input id="city" value="Reykjavík" maxlength="80" required></label>
-<button>Load weather</button><button id="reset" type="button">Reset</button></form>
-<small>Only Load weather sends your chosen city to <a href="https://open-meteo.com/">Open-Meteo</a>. Its snapshot sets the sky until you change a preset or reset.</small>
-<p id="conditions"></p></section>
+
 <section class="frame" aria-label="Interactive loft">
 <canvas width="960" height="320" aria-label="Bedroom, library, café, whiteboard, workstation, meeting room, six agents building software on a conveyor, and an arcade. Use the destinations below to explore."></canvas>
-<div class="strip"><button id="pause" aria-keyshortcuts="P">Ⅱ Pause</button><span id="caption" role="status"></span><button id="mode">Walk with Aman →</button></div>
+<div class="strip"><button id="pause" aria-keyshortcuts="P">Ⅱ Pause</button><span id="caption" role="status"></span><button id="mode">Walk with Aman</button></div>
 </section>
-<div id="seek"><input type="range" id="time" min="0" max="55.9" step=".1" value="0" aria-label="Story position"><div><span>Wake up</span><span>Meet the team</span><span>Fix the bug</span><span>Lights out</span></div></div>
+<div id="seek"><p class="hint">Drag to pause at any moment. Choose Walk with Aman or press a movement key to take control.</p><input type="range" id="time" min="0" max="55.9" step=".1" value="0" aria-label="Story position"><div><span>Wake up</span><span>Meet the team</span><span>Fix the bug</span><span>Lights out</span></div></div>
 <section id="manual" hidden>
+<div class="pad controls" role="group" aria-label="Game controls">
+<button id="left" aria-keyshortcuts="ArrowLeft A">← Left</button>
+<button id="right" aria-keyshortcuts="ArrowRight D">→ Right</button>
+<button id="jump" aria-keyshortcuts="ArrowUp Space">↑ Jump</button>
+<button id="use" aria-keyshortcuts="E">Interact · E</button>
+
+</div>
+<p class="keys">Hold ← → or A/D to move · ↑ or Space to jump · E to use the nearest object · P to pause</p>
+<h2>Choose a destination</h2><p class="hint">Tap a room or choose an action below. Aman walks there and does it for you. Follow the highlighted actions to release the build.</p>
 <div id="report" role="status" style="text-align:center;color:var(--mint)"></div>
 <div id="places" aria-label="Destinations"></div>
-<div class="pad"><button id="left" aria-label="Walk left">←</button><button id="right" aria-label="Walk right">→</button><button id="jump">Jump</button><button id="use">Interact</button></div>
+
 </section>
-<footer>Tap a room to visit · A/D or arrows to walk · E to interact · Space to jump · P to pause</footer>
+<section class="prefs">
+<button id="settings" aria-controls="panel" aria-expanded="false">Settings <span>Sky, weather &amp; motion</span></button>
+<div id="panel" hidden>
+<div class="choices">
+<label>Time of day<select id="sky"><option value="story">Story clock</option><option value="local">Device time</option><option value="day">Always day</option><option value="night">Always night</option></select>
+<small>Story clock follows Aman’s day. Device time follows your clock. Choose day or night to keep the lighting fixed.</small></label>
+<label>Weather<select id="weather"><option value="story">Follow the story</option><option value="clear">Clear</option><option value="cloud">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Storm</option></select>
+<small>Story weather brings daytime rain and clear nights. Other clocks start clear. Pick a weather effect to keep it on.</small></label>
+<div class="switches"><label><input type="checkbox" id="low">Reduce motion</label>
+<small>Pauses the story and freezes background motion. Resume to watch in steps.</small>
+
+</div></div>
+<form id="lookup"><label>City weather <input id="city" value="Reykjavík" maxlength="80" required></label>
+<button>Load weather</button><button id="reset" type="button">Reset sky &amp; weather</button></form>
+<small>Reykjavík is an example. Load weather sends the city to <a href="https://open-meteo.com/">Open-Meteo</a> and uses its daylight and weather until you change a preset or reset. Load again to refresh.</small>
+<p id="conditions"></p>
+</div></section>
 <noscript><img src="assets/workday.png" alt="Aman sleeps while the software factory keeps working.">Enable JavaScript to explore the loft.</noscript>
 </main>
 <script src="pixels.js"></script><script src="assets/poses.js"></script><script src="city.js"></script><script src="stops.js"></script><script src="day.js"></script><script src="factory.js"></script><script src="weather.js"></script><script src="climate.js"></script><script src="walk.js"></script><script src="loft.js"></script><script src="studio.js"></script>

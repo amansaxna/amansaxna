@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
 const ctx=canvas.getContext('2d',{alpha:false}), img=ctx.createImageData(960,320), p=new Pixels(),sky=new Sky();
 const names={sleep:'Bed',read:'Library',coffee:'Coffee',board:'Whiteboard',work:'Desk',meeting:'Meeting',review:'Inspect',fix:'Repair',ship:'Ship',arcade:'Arcade'};
+const actions={sleep:'Sleep',read:'Read',coffee:'Sip coffee',board:'Sketch',work:'Start build',meeting:'Call team',review:'Inspect',fix:'Repair',ship:'Ship',arcade:'Play arena'};
 const lines={sleep:'Aman sleeps. The factory keeps humming.',coffee:'One coffee, coming up.',read:'One more page…',board:'How do we light up the city?',work:'Checking the team’s progress.',meeting:'Six agents. One plan.',review:'A bug on the line! Try Repair.',fix:'Patch applied. Inspect the build again.',ship:'Release delivered. Watch the skyline!',walk:'On the move',idle:'Pick a room or walk to a station.'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 $('low').checked=reduce.matches;
@@ -40,7 +41,7 @@ function go(k){explore();goal=k;w.go(k)}
 function jump(){explore();if(w.action!=='walk')w.action='idle';w.jump()}
 function interact(){explore();go(nearest(w.x))}
 for(const [k,label] of Object.entries(names)){
- const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(k);
+ const b=document.createElement('button');b.textContent=actions[k];b.onclick=()=>go(k);
  $('places').append(b);buttons[k]=b;
 }
 $('pause').onclick=()=>pause(!paused);
@@ -63,19 +64,21 @@ document.addEventListener('keydown',e=>{
  if(e.code in dirs){
    e.preventDefault();if(!e.repeat){explore();goal='';keys.add(e.code);w.update(.04,dirs[e.code])}return;
  }
+ const jumpKey=e.code==='ArrowUp'||(e.code==='Space'&&(!e.target.closest('button,a')||$('manual').contains(e.target)||e.target.id==='mode'));
+ if(jumpKey)e.preventDefault();
  if(e.repeat)return;
  if(e.code==='KeyP')pause(!paused);
  if(e.code==='KeyE')interact();
- if(e.code==='Space'&&!e.target.closest('a')&&(!e.target.closest('button')||$('manual').contains(e.target))){e.preventDefault();jump()}
+ if(jumpKey)jump();
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
-$('settings').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('settings').setAttribute('aria-expanded',String(!$('panel').hidden))};
+$('settings').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('settings').setAttribute('aria-expanded',String(!$('panel').hidden));if(!$('panel').hidden)$('panel').scrollIntoView({block:'nearest'})};
 $('lookup').onsubmit=async e=>{e.preventDefault();const city=$('city').value.trim();if(city){dirty=true;await sky.request(city);dirty=true}};
 $('sky').onchange=$('weather').onchange=()=>{sky.clear();dirty=true};
 $('reset').onclick=()=>{sky.clear();$('sky').value=$('weather').value='story';dirty=true};
-$('low').onchange=()=>pause($('low').checked);
+$('low').onchange=()=>{if($('low').checked)pause(true);dirty=true};
 reduce.addEventListener('change',e=>{$('low').checked=e.matches;$('low').onchange()});
 function draw(dt){
  if(!paused){clock+=dt;if(auto)time=(time+dt)%56}
@@ -98,7 +101,8 @@ function draw(dt){
    else if(s.action==='sleep')s.hour=2;
    else s.hour=10+Math.min(7,w.x/60);
    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-current',String(k===(goal||w.action)));
-   set('use',names[nearest(w.x)]+' · E');
+   set('jump',w.jumpHeight>0?'In air':'↑ Jump');
+   set('use',actions[nearest(w.x)]+' · E');
  }
  const env=climate(sky,new Date(),s,$('sky').value,$('weather').value);
  set('conditions',env.label);
@@ -113,18 +117,20 @@ function draw(dt){
  }
  ctx.putImageData(img,0,0);
  $('manual').hidden=auto;$('seek').hidden=!auto;
- set('mode',auto?'Walk with Aman →':'Watch the day');
+ set('mode',auto?'Walk with Aman':'Watch the day');
  set('pause',paused?'▶ Resume':'Ⅱ Pause');
  if(auto)$('time').value=time;
  const phase=s.release.stage;
- const guidance={plan:'Call a meeting to plan the release.',design:'Visit the desk to start the build.',build:'Inspect the build.',fault:'A bug and a security flaw. Send both back for repair.',repair:'The agents are patching both findings.',retest:'Run Inspect again to verify both fixes.',ready:'All checks passed. Ready to ship.',released:'Release delivered. Watch the skyline!'};
- const line=s.waking?'Rise and shine.':s.action==='walk'&&goal?'Walking to '+names[goal]:
+ const guidance={plan:'Choose Call team to plan the release.',design:'Choose Start build to send the plan to the factory.',build:'Inspect the build.',fault:'A bug and a security flaw. Send both back for repair.',repair:'The agents are patching both findings.',retest:'Run Inspect again to verify both fixes.',ready:'All checks passed. Ready to ship.',released:'Release delivered. Watch the skyline!'};
+ const line=!auto&&s.action==='idle'?('Press E to '+actions[nearest(w.x)].toLowerCase()+' here, or choose a destination.'):s.waking?'Rise and shine.':s.action==='walk'&&goal?'Walking to '+names[goal]:
    s.action==='meeting'&&s.meeting>.9?s.talk.join(' · '):
    ['review','fix','work','ship'].includes(s.action)?guidance[phase]:lines[s.action];
  const {done,issues,vulnerabilities}=s.release;
- const next={plan:'Meeting',design:'Desk',build:'Inspect',fault:'Repair',repair:'Patching…',retest:'Inspect again',ready:'Ship',released:'Released'};
- set('report',done+'/6 done · Bugs '+issues+' · Security '+vulnerabilities+' · '+(phase==='released'?'': 'Next → ')+next[phase]);
- set('caption',line);
+ const target={plan:'meeting',design:'work',build:'review',fault:'fix',retest:'review',ready:'ship'}[phase];
+ const next=actions[target]||(phase==='repair'?'Patching…':'Released');
+ if(!auto)for(const [k,b] of Object.entries(buttons))b.setAttribute('data-next',String(k===target));
+ set('report',done+'/6 done · Bugs '+issues+' · Security '+vulnerabilities+' · '+(phase==='released'?'': 'Next → ')+next);
+ set('caption',paused?'Paused · Resume to continue':line);
 }
 function frame(now){
  const dt=(now-last)/1000;

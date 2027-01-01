@@ -13,8 +13,8 @@ function refresh(){
   const method=g.act===1?'Punch':g.act===2?(g.phase==='ready'?'Start duel':'Slash'):'Send swarm';
   const label=won?'Replay':method;
   const status=g.paused?'Paused · press P to resume':
-    g.act===1&&g.phase==='ready'&&!g.hits?'Tap Aman or S · every third combo hit deals double':
-    g.act===2&&g.phase==='ready'?'Start with S or Aman. Slash twice on STRIKE or jump to dodge.':
+    g.act===1&&g.phase==='ready'&&!g.hits?'Tap Aman or press E · every third combo hit deals double':
+    g.act===2&&g.phase==='ready'?'Press E or tap Aman. Slash twice on STRIKE or jump to dodge.':
     g.act===3&&g.phase==='ready'&&g.action!=='miss'?'Click the giant to aim, or Aman to auto-aim.':
     g.phase==='won'?'City restored!':g.message;
   set('stage',['','01 / Lantern Lane','02 / The Crossing','03 / Beacon Square'][g.act]);
@@ -22,7 +22,7 @@ function refresh(){
   set('hp',won?'Complete':'Aman '+g.hp+'/3'+(g.shield?' + shield':'')+' · '+(g.act===3?'Boss ':'Bug ')+g.enemy+'/'+g.maxEnemy);
   $('jump').disabled=dead||won||locked||g.paused;
   set('jump',g.airborne?'In air':'↑ Jump');
-  set('attack',locked?'…':label);
+  set('attack',locked?'…':label+' · E');
   set('pause',g.paused?'▶ Resume':'Ⅱ Pause');
   $('pause').disabled=dead;
   $('attack').hidden=dead;
@@ -77,12 +77,13 @@ const movement={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input, select, textarea'))return;
   if(movement[e.code]){e.preventDefault();if(!keys.has(e.code))nudge(movement[e.code]);keys.add(e.code);return;}
-  if(e.repeat&&['Space','Enter','KeyP','KeyR','KeyS'].includes(e.code)){e.preventDefault();return;}
+  if(e.repeat&&['ArrowUp','KeyE','Space','Enter','KeyP','KeyR','KeyS'].includes(e.code)){e.preventDefault();return;}
   if(e.code==='KeyP'){e.preventDefault();pause();}
   if(e.code==='KeyR'&&g.phase==='dead')$('retry').click();
+  if(e.code==='KeyE'){e.preventDefault();if(g.phase==='dead')$('retry').click();else attack();return;}
   if(e.code==='KeyS'&&g.phase!=='won'){e.preventDefault();attack();}
-  if(e.code==='Space'){
-    if(e.target.closest('a,button')&&!['avatar','attack','back','forward','jump'].includes(e.target.id))return;
+  if(e.code==='ArrowUp'||e.code==='Space'){
+    if(e.code==='Space'&&e.target.closest('a,button,summary')&&!['avatar','attack','back','forward','jump'].includes(e.target.id))return;
     e.preventDefault();g.jump();refresh();
   }
   if(e.code==='Enter'&&!e.target.closest('a,button')){
@@ -95,6 +96,7 @@ $('settings').onclick=()=>{
   panel.hidden=!panel.hidden;
   $('settings').setAttribute('aria-expanded',String(!panel.hidden));
   if(!panel.hidden&&!g.paused&&g.phase==='fight'&&g.act===2)pause();
+  if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
 };
 $('lookup').onsubmit=e=>{
   e.preventDefault();

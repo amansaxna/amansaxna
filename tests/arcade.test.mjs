@@ -111,3 +111,42 @@ test('local page maps S, Space, avatar, buttons and held movement without hijack
   key('KeyP');const t=g.t;draw(now+=100);assert.equal(g.t,t);
 });
 
+
+test('both games use E and ArrowUp, ignore repeats and preserve settings input',async()=>{
+  await import('../stops.js');
+  await import('../walk.js');
+  await import('../day.js');
+  for(const loft of [true,false]){
+    const nodes={},events={};
+    const element=id=>({id,style:{},append(){},focus(){},setAttribute(){},contains(){return false},
+      matches(){return ['city','weather','sky','time'].includes(id)},closest(){return null}});
+    const html=readFileSync(loft?'index.html':'preview.html','utf8');
+    for(const [,id] of html.matchAll(/id="(\w+)"/g))nodes[id]=element(id);
+    assert.match(html,/id="jump" aria-keyshortcuts="ArrowUp Space"/);
+    assert.ok(html.indexOf('id="settings"')>html.indexOf('id="jump"'));
+    const canvas={getContext:()=>({createImageData:()=>({data:[]}),putImageData(){}})};
+    const document={getElementById:id=>nodes[id],querySelector:()=>canvas,createElement:element,addEventListener:(k,cb)=>events[k]=cb};
+    let player,draw;
+    runInNewContext(readFileSync(loft?'studio.js':'play.js','utf8'),{
+      document,window:document,performance:{now:()=>0},requestAnimationFrame:fn=>draw=fn,
+      matchMedia:()=>({matches:false,addEventListener(){}}),Sky,Pixels:class{data=[]},
+      Walker:class extends Walker{constructor(x){super(x);player=this}},
+      Game:class extends Game{constructor(){super();player=this}},
+      STOPS,dayAt,meetingLine,releaseState,climate:()=>({label:''}),drawLoft(){},scene:()=>({x:105,lift:0})
+    });
+    const press=(code,target=nodes.jump,repeat=false)=>events.keydown({code,target,repeat,preventDefault(){}});
+    for(const target of [nodes.city,nodes.sky,nodes.weather]){
+      press('ArrowUp',target);press('KeyE',target);
+    }
+    press('ArrowUp',nodes.jump,true);press('KeyE',nodes.jump,true);
+    if(loft)assert.equal(player,undefined);
+    else {assert.equal(player.hits,0);assert.equal(player.airborne,false)}
+    press('KeyE');draw(50);
+    if(loft)assert.equal(player.action,'sleep');else assert.equal(player.hits,1);
+    for(const code of ['ArrowUp','Space']){
+      press(code);player.update(.3);
+      assert.ok((loft?player.jumpHeight:player.height)>0);
+      player.update(.6);
+    }
+  }
+});

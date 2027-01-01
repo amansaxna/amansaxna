@@ -5,22 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Night Shift · Aman's pixel city</title>
 <link rel="stylesheet" href="play.css">
+<link rel="stylesheet" href="controls.css">
 </head>
 <body>
 <main>
   <header>
     <div class="brand"><svg width="44" height="40" viewBox="0 0 22 20" aria-hidden="true"><path fill="#ffcc73" d="M4 0h2v3H4zm12 0h2v3h-2zM6 3h2v3H6zm8 0h2v3h-2z"/><path fill="#74f3d0" d="M4 5h14v2h2v3h2v2h-2v4h-3v3h-3v-3H8v3H5v-3H2v-4H0v-2h2V7h2z"/><path fill="#151326" d="M5 8h12v6H5z"/><path fill="#fff" d="M7 9h2v3H7zm6 0h2v3h-2z"/></svg><h1>Night Shift</h1></div>
-    <div class="tools"><button id="pause">Ⅱ Pause</button><button id="settings" aria-expanded="false" aria-controls="options">☼ Scene</button></div>
+    <div class="tools"><button id="pause" aria-keyshortcuts="P">Ⅱ Pause</button></div>
   </header>
-  <section id="options" hidden aria-label="Scene and play settings">
-    <div class="row"><label>Sky <select id="sky"><option value="local">Device time</option><option value="night">Night</option><option value="day">Day</option></select></label>
-    <label>Weather <select id="weather"><option value="story">Story</option><option value="clear">Clear</option><option value="cloud">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Storm</option></select></label>
-    <label><input type="checkbox" id="assist"> Longer strikes</label>
-    <label><input type="checkbox" id="reduced"> Reduce motion</label></div>
-    <form id="lookup" class="row"><label>Sample city <input id="city" required maxlength="80" value="Reykjavík"></label><button>Load weather</button><button type="button" id="clear">Reset scene</button></form>
-    <small>Reykjavík is a demo. Only Load weather sends the entered city to <a href="https://open-meteo.com/">Open-Meteo</a>. No device location is requested.</small>
-    <p role="status" id="weatherStatus"></p>
-  </section>
+
   <div class="cabinet">
     <div id="arena">
       <canvas width="960" height="320" aria-label="Aman fights three bugs to bring the city lights back."></canvas>
@@ -28,18 +21,38 @@
     </div>
     <div class="readout"><span id="stage"></span><span id="status" role="status"></span><span id="hp" aria-live="polite"></span></div>
   </div>
-  <div class="pad">
-    <div class="move"><button id="back" aria-label="Move backward">◀</button><button id="forward" aria-label="Move forward">▶</button><button id="jump" aria-keyshortcuts="Space">↑ Jump</button></div>
-    <button id="attack" aria-keyshortcuts="S">Punch</button>
-    <button hidden id="retry"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> Restart Act 2</button>
-  </div>
+  <div class="pad controls" role="group" aria-label="Game controls">
+<button id="back" aria-keyshortcuts="ArrowLeft A">← Left</button>
+<button id="forward" aria-keyshortcuts="ArrowRight D">→ Right</button>
+<button id="jump" aria-keyshortcuts="ArrowUp Space">↑ Jump</button>
+<button id="attack" aria-keyshortcuts="E S">Punch · E</button>
+<button hidden id="retry" aria-keyshortcuts="E R"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> Retry Act 2 · E</button>
+</div>
+<p class="keys">Hold ← → or A/D to move · ↑ or Space to jump · E to fight · P to pause</p>
   <details class="instructions">
     <summary>How to play</summary>
-    <p>Move with A / D or the arrow keys. Strike with S or tap Aman. Jump with Space and pause with P.</p>
+    <p>Press E, tap Aman or use the highlighted button to fight. S also strikes. If you fall, press E or R to retry the duel.</p>
     <p>Chain punches in Lantern Lane. In the duel, strike when prompted and slash again for a double hit. Jump to dodge a charge. Every third combo hit grants a shield in the duel.</p>
-    <p>Click the giant to aim the swarm, or strike to auto-aim. Use Scene for weather, longer strike windows, and reduced motion.</p>
+    <p>Click the giant to aim the swarm, or strike to auto-aim. Choose Settings below for extra time to strike.</p>
   </details>
-  <footer><span><kbd>A</kbd> <kbd>D</kbd> or ← → move · <kbd>S</kbd> strike · <kbd>Space</kbd> jump · <kbd>P</kbd> pause</span><a href="index.html">← A day with Aman</a><a href="watch.html">Watch the fight ↗</a></footer>
+  <footer><a href="index.html">← A day with Aman</a><a href="watch.html">Watch the fight ↗</a></footer>
+<section class="prefs">
+<button id="settings" aria-controls="options" aria-expanded="false">Settings <span>Sky, weather &amp; accessibility</span></button>
+<div id="options" hidden>
+<div class="choices">
+<label>Time of day<select id="sky"><option value="local">Device time</option><option value="day">Always day</option><option value="night">Always night</option></select>
+<small>Device time follows your clock. Choose day or night to keep the lighting fixed.</small></label>
+<label>Weather<select id="weather"><option value="story">Follow the fight</option><option value="clear">Clear</option><option value="cloud">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Storm</option></select>
+<small>Rain falls in the first two fights and snow in the last. Pick a weather effect to keep it on.</small></label>
+<div class="switches"><label><input type="checkbox" id="reduced">Reduce motion</label>
+<small>Keeps the scene still and reduces attack effects. Timing stays the same.</small>
+<label><input type="checkbox" id="assist">More time to strike</label><small>Choose before the duel to extend each opening from 1.3 to 4 seconds.</small>
+</div></div>
+<form id="lookup"><label>City weather <input id="city" value="Reykjavík" maxlength="80" required></label>
+<button>Load weather</button><button id="clear" type="button">Reset sky &amp; weather</button></form>
+<small>Reykjavík is an example. Load weather sends the city to <a href="https://open-meteo.com/">Open-Meteo</a> and uses its daylight and weather until you change a preset or reset. Load again to refresh.</small>
+<p id="weatherStatus"></p>
+</div></section>
 </main>
 <script src="pixels.js"></script><script src="city.js"></script><script src="assets/poses.js"></script>
 <script src="actors.js"></script><script src="game.js"></script><script src="weather.js"></script><script src="play.js"></script>
