@@ -11,9 +11,10 @@ import '../weather.js';
 
 function duel(){
   const g=new Game({random:()=>.5});
-  for(let i=0;i<9;i++){assert.ok(g.attack());g.update(.5);}
+  // Leave the guard alone, then time a counter as the bug lunges.
+  for(let i=0;i<9;i++){assert.ok(g.attack());g.update(i%3===2?1:.5);}
   assert.equal(g.phase,'reward');assert.equal(g.combo,9);
-  g.update(2.3);assert.equal(g.act,2);assert.equal(g.enemy,24);
+  g.update(1.8);assert.equal(g.act,2);assert.equal(g.enemy,24);
   assert.ok(g.attack());
   return g;
 }
@@ -103,8 +104,8 @@ test('local page maps S, Space, avatar, buttons and held movement without hijack
   key('KeyS');assert.equal(g.enemy,11);assert.match(nodes.hp.textContent,/11\/12/);
   for(let i=0;i<10;i++)draw(now+=100);
   nodes.jump.click();assert.ok(g.airborne);nodes.avatar.click();assert.equal(g.enemy,10);
-  g.update(.5);nodes.attack.click();assert.equal(g.enemy,8);
-  g.update(.5);canvas.onclick({clientX:210,clientY:212});assert.equal(g.enemy,7);
+  g.update(.5);nodes.attack.click();assert.equal(g.enemy,10);assert.ok(g.counterLost);
+  g.update(1);canvas.onclick({clientX:210,clientY:212});assert.equal(g.enemy,9);
   nodes.forward.onpointerdown({pointerId:1});draw(now+=100);assert.ok(g.x>105);
   nodes.forward.onlostpointercapture();draw(now+=100);assert.equal(g.moving,0);
   key('KeyA');draw(now+=100);assert.equal(g.moving,-1);listeners.keyup({code:'KeyA'});
@@ -177,9 +178,9 @@ test('Lantern Lane waits for a punch, rushes, damages once per charge and retrie
   assert.ok(g.attack()); assert.equal(g.action,'punch');
 });
 
-test('boxing counters stop the rush, jumping dodges it, early punches leave it live',()=>{
+test('boxing counters stop the rush, jumping dodges it',()=>{
   const g=new Game({random:()=>.5});
-  g.attack(); g.update(1.2); g.attack(); g.update(.6);
+  g.attack(); g.update(1.2); g.update(.6);
   assert.ok(g.canCounter);
   const x=g.positions().bx;
   assert.ok(g.attack()); assert.equal(g.positions().bx,x);
@@ -213,4 +214,28 @@ test('an armored bug can be beaten without taking damage by jumping and punching
   }
   assert.equal(g.phase,'reward');assert.equal(g.hp,3);
   g.update(2.7);assert.equal(g.act,2);assert.equal(g.armored,false);
+});
+
+test('normal bug punishes repeated punches, including throughout the guard and impact',()=>{
+  for(const interval of [.025,.1,.25,.5]){
+    const g=new Game({random:()=>.5});
+    let blocked=false;
+    for(let time=0;time<7&&g.phase!=='dead';time+=interval){
+      const enemy=g.enemy, accepted=g.attack();
+      if(g.counterLost){
+        blocked=true;assert.equal(accepted,false);assert.equal(g.enemy,enemy);
+      }
+      g.update(interval);
+    }
+    assert.ok(blocked); assert.equal(g.phase,'dead'); assert.ok(g.enemy>0);
+    assert.equal(g.hp,0);assert.ok(g.restart());assert.equal(g.mustJump,false);
+  }
+});
+
+test('jump rescues an early punch, then the next normal charge is counterable again',()=>{
+  const g=new Game({random:()=>.5});
+  g.attack();g.update(1.2);assert.equal(g.attack(),false);
+  g.update(.55);assert.ok(g.mustJump);assert.equal(g.attack(),false);
+  g.jump();g.update(.35);assert.equal(g.hp,3);assert.equal(g.action,'dodge');
+  g.update(1.8);assert.ok(g.canCounter);assert.ok(g.attack());
 });

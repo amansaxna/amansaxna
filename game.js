@@ -8,8 +8,10 @@
     get boxingRush(){return this.cue==='rush' && this.act===1;}
     get boxingInterval(){return (this.armored?.5:1.1)+this.boxingWarning;}
     get charging(){return this.boxingRush&&this.boxClock<=.55;}
-    get canCounter(){return this.charging&&!this.armored;}
+    get mustJump(){return this.armored||this.counterLost;}
+    get canCounter(){return this.charging&&!this.mustJump;}
     get rushHint(){
+      if(this.counterLost)return this.charging?'JUMP NOW · dodge the charge!':'Punch blocked! Wait for JUMP NOW.';
       if(this.armored)return this.charging?'JUMP NOW · armor blocks punches!':'Armored charge · wait for JUMP';
       return this.canCounter?'COUNTER · punch now or jump!':'Incoming! Wait for COUNTER';
     }
@@ -28,7 +30,7 @@
     }
 
     _resetCombo(){
-      this.boxClock=0; this.cue='';
+      this.boxClock=0; this.counterLost=false; this.cue='';
       this.combo=0;
       this.shield=false;
       this.chain=0;
@@ -129,7 +131,14 @@
       if (this.paused || this.phase === 'dead' || this.phase === 'won') return false;
       if (this.act === 1) {
         if (this.phase !== 'ready') return false;
-        if(this.armored&&this.charging)return false;
+        // Leave time for the impact to read before a fresh punch can cancel it.
+        if(this.action==='hurt'&&this.elapsed<.35)return false;
+        // The bug guards during wind-up. Mashing through it forfeits this counter.
+        if(this.boxingRush&&!this.canCounter){
+          if(!this.armored)this.counterLost=true;
+          this.message=this.rushHint;
+          return false;
+        }
         this.phase = 'fight'; this.age = 0;
         if(!this.hits&&!this.film)this.armored=this.random()<1/3;
         const counter=this.canCounter;
@@ -269,7 +278,7 @@
           break;
         }
         this.phase='ready'; this.age=0; this.elapsed=dt;
-        this.cue=''; this.boxClock=this.boxingInterval;
+        this.cue=''; this.counterLost=false; this.boxClock=this.boxingInterval;
         if(this.height>=12){
           this.action='dodge'; this.message='Dodged! Punch back.';
         }else{

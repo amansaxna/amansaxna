@@ -227,7 +227,7 @@ globalThis.scene = (p,g,env) => {
   const impact=low?0:.55;
   if(!won&&(!reward||g.age<impact)){
     p.ellipse(bx,140,act===3?50:act*13,3,navy);
-    if(g.armored&&g.charging)p.poly([[bx-18,by-10],[bx-12,by-7],[bx-12,by+6],[bx-18,by+12],[bx-23,by+6],[bx-23,by-7]],mint);
+    if(g.boxingRush&&g.mustJump)p.poly([[bx-18,by-10],[bx-12,by-7],[bx-12,by+6],[bx-18,by+12],[bx-23,by+6],[bx-23,by-7]],mint);
     bug(p,act,bx,by+[0,18,27,54][act],t,g.boxingRush||g.cue==='wait'||hurt,hit>.5,charge);
   }
   p.ellipse(x,140,16-R(lift/6),3,navy);
@@ -271,8 +271,10 @@ globalThis.scene = (p,g,env) => {
     ribbon(p,g.combo+' HIT COMBO'+(g.combo%3===0?' +1':''),146,g.combo%3===0?gold:mint);
   if(g.paused)ribbon(p,'PAUSED',64,white,2);
   else if(g.phase==='dead')ribbon(p,'DOWN AT ACT '+act,44,rose,2);
+  else if(act===1&&g.action==='hurt'&&g.elapsed<.35)ribbon(p,'BUG HIT!',32,rose,2);
   else if(g.boxingRush){
-    const cue=g.armored?(g.charging?'JUMP NOW':'ARMORED BUG'):(g.canCounter?'COUNTER OR JUMP':'BUG CHARGING');
+    const cue=g.charging?(g.mustJump?'JUMP NOW':'COUNTER OR JUMP'):
+      g.counterLost?'BLOCKED! GET READY':g.armored?'ARMORED BUG':'WAIT';
     ribbon(p,cue,32,g.charging?mint:gold,2);
     p.rect(200,51,80,4,navy);
     p.rect(201,52,R(78*g.boxClock/g.boxingWarning),2,g.charging?mint:gold);

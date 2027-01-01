@@ -10,6 +10,7 @@ on:
       - 'tests/**'
       - 'assets/workday.*'
       - 'assets/poses.js'
+      - 'assets/icons/agent.svg'
       - 'assets/night-shift-gameplay.gif'
       - 'assets/night-shift-gameplay.png'
       - '.github/workflows/pages.yml'
@@ -37,7 +38,8 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Prepare playable files
         run: |
-          mkdir -p _site/assets
+          mkdir -p _site/assets/icons
+          cp assets/icons/agent.svg _site/assets/icons/
           cp index.html preview.html watch.html play.css play.js weather.js pixels.js city.js actors.js game.js stops.js day.js factory.js walk.js climate.js loft.js studio.js loft.css controls.css _site/
           cp assets/workday.gif assets/workday.png assets/poses.js assets/night-shift-gameplay.gif assets/night-shift-gameplay.png _site/assets/
       - uses: actions/upload-pages-artifact@v4
