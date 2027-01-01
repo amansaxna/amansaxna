@@ -8,6 +8,9 @@ $('reduced').checked=reduce.matches;
 reduce.addEventListener('change',e=>{$('reduced').checked=e.matches;});
 let last=performance.now(), held=0, previousPhase='';
 function set(id,s){if($(id).textContent!==s)$(id).textContent=s;}
+function inCombat(){
+  return g.phase==='fight'||(g.act===1&&g.hits>0&&g.phase==='ready');
+}
 function refresh(){
   const dead=g.phase==='dead',won=g.phase==='won',locked=['reward','swarm'].includes(g.phase);
   const method=g.act===1?'Punch':g.act===2?(g.phase==='ready'?'Start duel':'Slash'):'Send swarm';
@@ -27,10 +30,11 @@ function refresh(){
   $('pause').disabled=dead;
   $('attack').hidden=dead;
   $('retry').hidden=!dead;
+  if(dead)set('retryLabel','Retry Act '+g.act+' · E');
   $('attack').disabled=locked||g.paused;
   avatar.disabled=dead||won;
   avatar.setAttribute('aria-label','Aman · '+method);
-  $('assist').disabled=g.phase==='fight'&&g.act===2;
+  $('assist').disabled=inCombat();
   if(previousPhase!==g.phase){
     if(dead)$('retry').focus();
     if(won)$('attack').focus();
@@ -95,7 +99,7 @@ $('settings').onclick=()=>{
   const panel=$('options');
   panel.hidden=!panel.hidden;
   $('settings').setAttribute('aria-expanded',String(!panel.hidden));
-  if(!panel.hidden&&!g.paused&&g.phase==='fight'&&g.act===2)pause();
+  if(!panel.hidden&&!g.paused&&inCombat())pause();
   if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
 };
 $('lookup').onsubmit=e=>{

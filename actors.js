@@ -61,7 +61,7 @@ function hero(p,g,x,foot,t,k,low) {
       if(drop<0)p.texel(px,py+1,c);
     }
   }
-  if(dead){sword(p,x+19,foot-3,0);return;}
+  if(dead){if(g.act===2)sword(p,x+19,foot-3,0);return;}
   if(!raised)return;
   // Rotate two strips of the original sleeve about shoulder and elbow.
   // Sample back into the strip so diagonal poses never develop gaps.
@@ -211,7 +211,7 @@ function lifeBars(p,g) {
     p.text(name,at(36),9,white);
   }
   meter(false,'AMAN',g.hp,3,'#23bfaf',mint);
-  meter(true,g.act===3?'BOSS':'BUG',g.enemy,g.maxEnemy,'#ed4872','#ffb084');
+  meter(true,g.act===3?'BOSS':g.armored?'ARMORED':'BUG',g.enemy,g.maxEnemy,'#ed4872','#ffb084');
   p.poly([[218,4],[262,4],[253,23],[227,23]],navy);
   p.text('0'+g.act,240,6,gold,2);
 }
@@ -227,7 +227,8 @@ globalThis.scene = (p,g,env) => {
   const impact=low?0:.55;
   if(!won&&(!reward||g.age<impact)){
     p.ellipse(bx,140,act===3?50:act*13,3,navy);
-    bug(p,act,bx,by+[0,18,27,54][act],t,g.cue==='wait'||hurt,hit>.5,charge);
+    if(g.armored&&g.charging)p.poly([[bx-18,by-10],[bx-12,by-7],[bx-12,by+6],[bx-18,by+12],[bx-23,by+6],[bx-23,by-7]],mint);
+    bug(p,act,bx,by+[0,18,27,54][act],t,g.boxingRush||g.cue==='wait'||hurt,hit>.5,charge);
   }
   p.ellipse(x,140,16-R(lift/6),3,navy);
   hero(p,g,x,foot,t,k,low);
@@ -269,7 +270,15 @@ globalThis.scene = (p,g,env) => {
   if(!g.film&&!won&&!reward&&g.combo>1&&g.t-g.lastHit<(act===1?1.4:6))
     ribbon(p,g.combo+' HIT COMBO'+(g.combo%3===0?' +1':''),146,g.combo%3===0?gold:mint);
   if(g.paused)ribbon(p,'PAUSED',64,white,2);
-  else if(g.phase==='dead')ribbon(p,'DOWN AT ACT 2',44,rose,2);
+  else if(g.phase==='dead')ribbon(p,'DOWN AT ACT '+act,44,rose,2);
+  else if(g.boxingRush){
+    const cue=g.armored?(g.charging?'JUMP NOW':'ARMORED BUG'):(g.canCounter?'COUNTER OR JUMP':'BUG CHARGING');
+    ribbon(p,cue,32,g.charging?mint:gold,2);
+    p.rect(200,51,80,4,navy);
+    p.rect(201,52,R(78*g.boxClock/g.boxingWarning),2,g.charging?mint:gold);
+    if(!low&&g.charging)for(let i=0;i<3;i++)
+      p.rect(bx+20,by-7+i*6,6+R(charge*9),1,rose);
+  }
   else if(act===2&&g.phase==='fight'){
     const again=g.cue==='strike'&&!g.film&&g.chain===1&&g.elapsed>=.44;
     const cue=again?'AGAIN!':g.cycleHit?'HIT!':g.cue==='strike'?'STRIKE':g.cue==='wait'?'WAIT':

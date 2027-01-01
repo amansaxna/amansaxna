@@ -1,9 +1,18 @@
 /* Deterministic, dependency-free game state. Coordinates use a 480×160 scene. */
 (function (root) {
   class Game {
-    constructor({film=false}={}) { this.film=film; this.replay(); }
+    constructor({film=false,random=Math.random}={}) { this.film=film; this.random=random; this.replay(); }
 
     get maxEnemy(){return this.act===3?1:this.film?3:this.act===1?12:24;}
+    get boxingWarning(){return this.assist ? 2 : 1;}
+    get boxingRush(){return this.cue==='rush' && this.act===1;}
+    get boxingInterval(){return (this.armored?.5:1.1)+this.boxingWarning;}
+    get charging(){return this.boxingRush&&this.boxClock<=.55;}
+    get canCounter(){return this.charging&&!this.armored;}
+    get rushHint(){
+      if(this.armored)return this.charging?'JUMP NOW · armor blocks punches!':'Armored charge · wait for JUMP';
+      return this.canCounter?'COUNTER · punch now or jump!':'Incoming! Wait for COUNTER';
+    }
     get airborne(){return this.jumpTime>0;}
     get poseTime(){
       return this.elapsed*(this.film?1:this.action==='punch'?.68/.48:.68/.44);
@@ -19,6 +28,7 @@
     }
 
     _resetCombo(){
+      this.boxClock=0; this.cue='';
       this.combo=0;
       this.shield=false;
       this.chain=0;
@@ -46,6 +56,7 @@
 
     replay() {
       this.act = 1;
+      this.armored=false;
       this.phase = 'ready';
       this.hp = 3;
       this.enemy = this.maxEnemy;
@@ -87,7 +98,11 @@
       this.moving = this.phase==='ready'||this.phase==='fight' ? dir : 0;
       this.x = Math.max(40, Math.min(270, this.x + this.moving * 140 * dt));
       this.elapsed += dt;
-      if(this.act!==2||this.phase!=='fight')this.jumpTime=Math.max(0,this.jumpTime-dt);
+      // Boxing returns to ready between punches. Keep the bug's clock independent.
+      if(this.act===1&&!this.film&&this.hits&&this.phase!=='reward'){
+        this._advanceBoxing(dt);
+        if(this.phase==='dead')return this;
+      } else if(this.act!==2||this.phase!=='fight')this.jumpTime=Math.max(0,this.jumpTime-dt);
 
       if (this.act === 1 && this.phase === 'fight') {
         this.age += dt;
@@ -114,8 +129,21 @@
       if (this.paused || this.phase === 'dead' || this.phase === 'won') return false;
       if (this.act === 1) {
         if (this.phase !== 'ready') return false;
+        if(this.armored&&this.charging)return false;
         this.phase = 'fight'; this.age = 0;
-        return this._hit('punch');
+        if(!this.hits&&!this.film)this.armored=this.random()<1/3;
+        const counter=this.canCounter;
+        this.intercept=counter?this.positions().charge:0;
+        if(!this.hits||counter){
+          this.boxClock=this.boxingInterval; this.cue='';
+        }
+        this._hit('punch');
+        if(this.phase!=='reward'){
+          if(counter)this.message='Counter! Charge stopped.';
+          else if(this.boxingRush)this.message=this.rushHint;
+          else if(this.armored)this.message='Armored bug! Jump on JUMP NOW.';
+        }
+        return true;
       }
       if (this.act === 3) {
         const {bx,by}=this.positions();
@@ -161,9 +189,9 @@
       const damage=['hurt','dead','dodge','block'].includes(this.action);
       const charge=damage&&!low?1-ease((this.elapsed-.09)/.31):0;
       const duel=act===2&&this.phase==='fight';
-      const run=duel&&this.cue==='strike'&&!this.cycleHit&&!low?
+      const run=this.boxingRush&&!low?ease(1-this.boxClock/.55):duel&&this.cue==='strike'&&!this.cycleHit&&!low?
         ease((this.age-(this.assist?4:1.3)+.48)/.48):0;
-      const intercept=this.action==='slash'&&!low?this.intercept*(1-ease(a/.3)):0;
+      const intercept=attacking&&!low?this.intercept*(1-ease(a/.3)):0;
       const approach=Math.max(charge,run,intercept);
       const patrol=act===1?133+39*Math.cos(t*2.5):149+32*Math.cos(t*1.9);
       const gap=Math.min(415-x,patrol);
@@ -195,14 +223,15 @@
     }
 
     restart() {
-      if (this.act !== 2 || this.phase !== 'dead') return false;
+      if (this.phase !== 'dead') return false;
       this._resetCombo();
+      this.armored=false;
       this.hp = 3; this.enemy = this.maxEnemy; this.phase = 'ready'; this.age = 0;
       this.cue = ''; this.action = ''; this.elapsed = 0; this.hits = 0;
       this.cycleHit = false; this.earlyWarning = false; this.cycle = 0;
       this.target = null; this.moving = 0; this.paused = false;
       this.x=105; this.roundTime=0; this.intercept=0;
-      this.message = 'Restart Act 2 · sword retained';
+      this.message = this.act===1?'Restart Act 1 · punch to begin':'Restart Act 2 · sword retained';
       return true;
     }
 
@@ -216,7 +245,7 @@
 
     _enterNextAct() {
       this._resetCombo();
-      this.roundTime=0;
+      this.roundTime=0; this.armored=false;
       this.age = 0; this.action = ''; this.elapsed = 0;
       if (this.act === 1) {
         this.act = 2; this.phase = 'ready'; this.hp = 3; this.enemy = this.maxEnemy; this.hits = 0;
@@ -224,6 +253,34 @@
       } else if (this.act === 2) {
         this.act = 3; this.phase = 'ready'; this.enemy = 1; this.hits = 0; this.cycleHit=false;
         this.message = 'Act 3 · AI swarm ready';
+      }
+    }
+
+    _advanceBoxing(dt) {
+      while(dt>0){
+        const step=Math.min(dt,this.boxClock);
+        this.jumpTime=Math.max(0,this.jumpTime-step);
+        this.boxClock-=step; dt-=step;
+        if(this.boxClock>1e-9){
+          if(this.boxClock<=this.boxingWarning){
+            this.cue='rush';
+            this.message=this.rushHint;
+          }
+          break;
+        }
+        this.phase='ready'; this.age=0; this.elapsed=dt;
+        this.cue=''; this.boxClock=this.boxingInterval;
+        if(this.height>=12){
+          this.action='dodge'; this.message='Dodged! Punch back.';
+        }else{
+          this.hp--; this.combo=0; this.action='hurt';
+          this.message=`Bug hit! ${this.hp} health remaining`;
+          if(!this.hp){
+            this.phase='dead'; this.action='dead'; this.jumpTime=0;
+            this.elapsed=0; this.moving=0; this.message='Down at Act 1';
+            return;
+          }
+        }
       }
     }
 

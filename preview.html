@@ -26,13 +26,13 @@
 <button id="forward" aria-keyshortcuts="ArrowRight D">→ Right</button>
 <button id="jump" aria-keyshortcuts="ArrowUp Space">↑ Jump</button>
 <button id="attack" aria-keyshortcuts="E S">Punch · E</button>
-<button hidden id="retry" aria-keyshortcuts="E R"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> Retry Act 2 · E</button>
+<button hidden id="retry" aria-keyshortcuts="E R"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 11 11"><path fill="currentColor" d="M3 0v2h6v1h1v1h1v5h-1v1H4V8h5V4H3v2L0 3z"/></svg> <span id="retryLabel">Retry · E</span></button>
 </div>
 <p class="keys">Hold ← → or A/D to move · ↑ or Space to jump · E to fight · P to pause</p>
   <details class="instructions">
     <summary>How to play</summary>
-    <p>Press E, tap Aman or use the highlighted button to fight. S also strikes. If you fall, press E or R to retry the duel.</p>
-    <p>Chain punches in Lantern Lane. In the duel, strike when prompted and slash again for a double hit. Jump to dodge a charge. Every third combo hit grants a shield in the duel.</p>
+    <p>Press E, tap Aman or use the highlighted button to fight. S also strikes. If you fall, press E or R to retry the current act.</p>
+    <p>In Lantern Lane, your first punch wakes the bug. Punch on COUNTER or jump over its charge. One in three attempts brings a faster armored bug. Its charge blocks punches, so jump on JUMP NOW and punch between charges. Three hits knock you out. In the duel, strike when prompted and slash again for a double hit. Jump to dodge a charge. Every third combo hit grants a shield in the duel.</p>
     <p>Click the giant to aim the swarm, or strike to auto-aim. Choose Settings below for extra time to strike.</p>
   </details>
   <footer><a href="index.html">← A day with Aman</a><a href="watch.html">Watch the fight ↗</a></footer>
@@ -46,7 +46,7 @@
 <small>Rain falls in the first two fights and snow in the last. Pick a weather effect to keep it on.</small></label>
 <div class="switches"><label><input type="checkbox" id="reduced">Reduce motion</label>
 <small>Keeps the scene still and reduces attack effects. Timing stays the same.</small>
-<label><input type="checkbox" id="assist">More time to strike</label><small>Choose before the duel to extend each opening from 1.3 to 4 seconds.</small>
+<label><input type="checkbox" id="assist">More time to strike</label><small>Choose before fighting for an earlier charge warning in Act 1 and 4 seconds instead of 1.3 to strike in Act 2.</small>
 </div></div>
 <form id="lookup"><label>City weather <input id="city" value="Reykjavík" maxlength="80" required></label>
 <button>Load weather</button><button id="clear" type="button">Reset sky &amp; weather</button></form>

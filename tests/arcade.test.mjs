@@ -10,7 +10,7 @@ import '../actors.js';
 import '../weather.js';
 
 function duel(){
-  const g=new Game();
+  const g=new Game({random:()=>.5});
   for(let i=0;i<9;i++){assert.ok(g.attack());g.update(.5);}
   assert.equal(g.phase,'reward');assert.equal(g.combo,9);
   g.update(2.3);assert.equal(g.act,2);assert.equal(g.enemy,24);
@@ -19,14 +19,14 @@ function duel(){
 }
 
 test('the interactive game rewards fresh clicks instead of key repeat or duplicate events',()=>{
-  const g=new Game();assert.equal(g.enemy,12);
+  const g=new Game({random:()=>.5});assert.equal(g.enemy,12);
   for(const hp of [11,10,8]){
     assert.ok(g.attack());assert.equal(g.enemy,hp);
     assert.equal(g.attack(),false);g.update(.49);
   }
   g.update(1);g.attack();assert.equal(g.combo,1);
   assert.equal(g.enemy,7);
-  const slow=new Game();
+  const slow=new Game({random:()=>.5});
   for(let i=0;i<12;i++){assert.ok(slow.attack());slow.update(1.6);}
   assert.equal(slow.phase,'reward');assert.equal(slow.hits,12);
 });
@@ -50,7 +50,7 @@ test('double slash halves the openings to win and the moving boss still takes on
 });
 
 test('jump moves the real sprite and shadow, freezes on pause, lands once and respects motion preference',()=>{
-  const g=new Game(),p=new Pixels();
+  const g=new Game({random:()=>.5}),p=new Pixels();
   const render=(low=false)=>scene(p,g,{t:0,low,weather:'clear',dateSeed:1});
   render();
   let matched=0;
@@ -83,7 +83,7 @@ test('a jump dodges one charge, shields absorb one, undefended misses kill, retr
 test('local page maps S, Space, avatar, buttons and held movement without hijacking city input',()=>{
   const nodes={},listeners={};
   for(const [,id] of readFileSync('preview.html','utf8').matchAll(/id="(\w+)"/g)){
-    nodes[id]={id,style:{},setAttribute(){},focus(){},setPointerCapture(){},
+    nodes[id]={id,style:{},setAttribute(){},focus(){},scrollIntoView(){},setPointerCapture(){},
       matches(){return id==='city';},closest(){return this;},click(){this.onclick();}};
   }
   const canvas={width:960,height:320,getContext:()=>({
@@ -93,7 +93,7 @@ test('local page maps S, Space, avatar, buttons and held movement without hijack
   const document={getElementById:id=>nodes[id],querySelector:()=>canvas,
     addEventListener:(name,cb)=>{listeners[name]=cb;}};
   runInNewContext(readFileSync('play.js','utf8'),{
-    Game:class extends Game { constructor(){super();g=this;} },Sky,Pixels,scene,document,
+    Game:class extends Game { constructor(){super({random:()=>.5});g=this;} },Sky,Pixels,scene,document,
     window:document,performance:{now:()=>0},requestAnimationFrame:fn=>{draw=fn;},
     matchMedia:()=>({matches:false,addEventListener(){}})});
   const key=(code,target=nodes.avatar,repeat=false)=>listeners.keydown({code,target,repeat,preventDefault(){}});
@@ -109,6 +109,13 @@ test('local page maps S, Space, avatar, buttons and held movement without hijack
   nodes.forward.onlostpointercapture();draw(now+=100);assert.equal(g.moving,0);
   key('KeyA');draw(now+=100);assert.equal(g.moving,-1);listeners.keyup({code:'KeyA'});
   key('KeyP');const t=g.t;draw(now+=100);assert.equal(g.t,t);
+  key('KeyP');nodes.options.hidden=true;nodes.settings.click();
+  assert.ok(g.paused);nodes.settings.click();assert.ok(g.paused);
+  key('KeyP');g.update(12);draw(now+=100);
+  assert.equal(nodes.retry.hidden,false);
+  assert.match(nodes.retryLabel.textContent,/Retry Act 1/);
+  key('KeyE',nodes.retry);
+  assert.equal(g.hp,3);assert.equal(g.enemy,12);assert.ok(nodes.retry.hidden);
 });
 
 
@@ -131,7 +138,7 @@ test('both games use E and ArrowUp, ignore repeats and preserve settings input',
       document,window:document,performance:{now:()=>0},requestAnimationFrame:fn=>draw=fn,
       matchMedia:()=>({matches:false,addEventListener(){}}),Sky,Pixels:class{data=[]},
       Walker:class extends Walker{constructor(x){super(x);player=this}},
-      Game:class extends Game{constructor(){super();player=this}},
+      Game:class extends Game{constructor(){super({random:()=>.5});player=this}},
       STOPS,dayAt,meetingLine,releaseState,climate:()=>({label:''}),drawLoft(){},scene:()=>({x:105,lift:0})
     });
     const press=(code,target=nodes.jump,repeat=false)=>events.keydown({code,target,repeat,preventDefault(){}});
@@ -149,4 +156,61 @@ test('both games use E and ArrowUp, ignore repeats and preserve settings input',
       player.update(.6);
     }
   }
+});
+
+test('Lantern Lane waits for a punch, rushes, damages once per charge and retries unarmed',()=>{
+  const g=new Game({random:()=>.5});
+  g.update(15); assert.equal(g.hp,3);
+  g.attack(); g.update(1.2);
+  assert.ok(g.boxingRush); assert.ok(!g.canCounter);
+  const far=g.positions().bx;
+  g.pause(); g.update(10); g.pause();
+  g.update(.84); assert.ok(g.canCounter);
+  assert.ok(g.positions().bx<far-40);
+  assert.equal(g.hp,3);
+  g.update(.07); assert.equal(g.hp,2); assert.equal(g.action,'hurt');
+  g.update(2); assert.equal(g.hp,2);
+  g.update(2.3); assert.equal(g.phase,'dead'); assert.equal(g.hp,0);
+  assert.equal(g.attack(),false); assert.ok(g.restart());
+  assert.equal(g.act,1); assert.equal(g.hp,3); assert.equal(g.enemy,12);
+  g.update(10); assert.equal(g.hp,3); assert.equal(g.hits,0);
+  assert.ok(g.attack()); assert.equal(g.action,'punch');
+});
+
+test('boxing counters stop the rush, jumping dodges it, early punches leave it live',()=>{
+  const g=new Game({random:()=>.5});
+  g.attack(); g.update(1.2); g.attack(); g.update(.6);
+  assert.ok(g.canCounter);
+  const x=g.positions().bx;
+  assert.ok(g.attack()); assert.equal(g.positions().bx,x);
+  assert.ok(!g.boxingRush); assert.match(g.message,/Counter/);
+  g.update(1.75); assert.equal(g.hp,3);
+  g.jump(); g.update(.35); assert.equal(g.action,'dodge'); assert.equal(g.hp,3);
+  g.update(2.1); assert.equal(g.hp,2);
+  const assisted=new Game({random:()=>.5}); assisted.assist=true; assisted.low=true;
+  assisted.attack(); assisted.update(2.1); assert.equal(assisted.hp,3);
+  assert.ok(assisted.boxingRush); assisted.update(.7); assert.ok(assisted.canCounter);
+  assert.equal(assisted.positions().charge,0);
+  assisted.attack(); assisted.update(.5); assert.equal(assisted.hp,3);
+});
+
+test('one roll per boxing attempt, armor stops button mashing, retries reroll',()=>{
+  const rolls=[1/3-.00001,1/3];
+  const g=new Game({random:()=>rolls.shift()});
+  for(let i=0;i<100&&g.phase!=='dead';i++){g.attack();g.update(.05);}
+  assert.ok(g.armored);assert.equal(g.phase,'dead');assert.equal(rolls.length,1);
+  assert.ok(g.restart());g.attack();assert.equal(g.armored,false);assert.equal(rolls.length,0);
+});
+
+test('an armored bug can be beaten without taking damage by jumping and punching between charges',()=>{
+  const g=new Game({random:()=>0});
+  for(let i=0;i<12;i++){
+    assert.ok(g.attack());
+    if(g.phase==='reward')break;
+    g.update(g.boxClock-.4);assert.ok(g.charging);assert.equal(g.attack(),false);
+    assert.match(g.message,/JUMP NOW/);assert.ok(g.jump());g.update(.4);
+    assert.equal(g.action,'dodge');g.update(.45);
+  }
+  assert.equal(g.phase,'reward');assert.equal(g.hp,3);
+  g.update(2.7);assert.equal(g.act,2);assert.equal(g.armored,false);
 });
