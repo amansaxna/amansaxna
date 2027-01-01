@@ -1,0 +1,13 @@
+# Generated review frames, compiler caches and site rehearsals
+/.review/
+/_site/
+.DS_Store
+
+# Retired local prototypes
+/archive/
+/assets/build_banner.swift
+/assets/city-dawn.png
+/assets/city-rain.png
+/assets/moonlit-city-master.png
+/assets/profile-banner-still.png
+/assets/profile-banner.gif
