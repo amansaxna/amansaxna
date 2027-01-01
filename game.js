@@ -151,7 +151,8 @@
           bx:Math.round(355+23*Math.sin(t*1.55)),
           by:Math.round(85-8*(1-Math.cos(t*2.6))/2)
         };
-        return {x,...boss,step:0,hit:0,charge:0};
+        // Keep movement precise, but the sprite atlas needs whole pixel coordinates.
+        return {x:Math.round(x),...boss,step:0,hit:0,charge:0};
       }
       const attacking=this.action==='punch'||this.action==='slash';
       const a=attacking&&!low?this.poseTime:10;

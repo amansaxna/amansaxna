@@ -2,8 +2,7 @@
   const fallback = { sleep: 34, read: 87, coffee: 124, board: 166, work: 210, meeting: 263, review: 334, fix: 375, ship: 418, arcade: 458 };
   const beats = [
     [0, 1.5, 'sleep', 0], [1.5, 4, 'coffee', .8], [4, 6.5, 'read', .48],
-    [6.5, 8.8, 'board', .6], [8.8, 12.2, 'work', .6], [12.2, 15.2, 'meeting', 3],
-    [15.2, 20.2, 'meeting', 0], [20.2, 23.2, 'work', .6], [23.2, 24.8, 'coffee', .78],
+    [6.5, 10.5, 'board', .7], [10.5, 20.2, 'meeting', 1.3], [20.2, 23.2, 'work', .6], [23.2, 24.8, 'coffee', .78],
     [24.8, 27.2, 'read', .4], [27.2, 31.4, 'review', 2.2], [31.4, 34, 'fix', .8],
     [34, 37, 'work', .8], [37, 39.5, 'review', 1], [39.5, 41.5, 'ship', 1],
     [41.5, 44.5, 'read', 2.2], [44.5, 56, 'sleep', 2.2]
@@ -31,7 +30,7 @@
     const face = i > 0 && point(key) !== point(prevKey) ? (point(key) > point(prevKey) ? 1 : -1) : 1;
     const action = moving ? 'walk' : key;
     const progress = moving ? moveProgress : clamp((beatProgress - travelFraction) / (1 - travelFraction || 1), 0, 1);
-    const meeting = key === 'meeting' ? (time < 15.2 ? smooth(beatProgress / (travelFraction || 1)) : time < 19 ? 1 : 1 - smooth(clamp((time - 19) / 1.2, 0, 1))) : 0;
+    const meeting = smooth((time-10.5)/1.8)*(1-smooth((time-18.6)/1.6));
 
     let production = 'build';
     if (key === 'meeting') production = 'idle';
@@ -50,8 +49,27 @@
     while (l < lightPoints.length - 1 && time > lightPoints[l + 1][0]) l++;
     const [la, va] = lightPoints[l], [lb, vb] = lightPoints[l + 1];
     const lights = va + (vb - va) * smooth((time - la) / (lb - la));
-    return { waking:time>=.8&&time<1.5, x, action, face, progress, hour, meeting, production, lights };
+    const stage=time<.8||time>=40.5?'released':time<10.5?'plan':time<20.2?'design':
+      time<27.2?'build':time<32.2?'fault':time<34?'repair':time<38?'retest':'ready';
+    const release=releaseState(stage,stage==='build'?(time-20.2)/7:stage==='repair'?(time-32.2)/1.8:0);
+    const talk=meetingLine(time-12.3);
+    return { release,talk,waking:time>=.8&&time<1.5, x, action, face, progress, hour, meeting, production, lights };
   }
 
+  // Each finding reopens one item until the agents patch and recheck it.
+  root.releaseState=(stage,progress=0)=>{
+    const returned=stage==='fault'||stage==='repair';
+    const done=stage==='plan'||stage==='design'?0:stage==='build'?Math.min(6,Math.floor(progress*7)):
+      returned?4:6;
+    const issues=returned&&(stage==='fault'||progress<.48)?1:0;
+    const vulnerabilities=returned&&(stage==='fault'||progress<.94)?1:0;
+    return {stage,done,issues,vulnerabilities,progress};
+  };
+  root.meetingLine=seconds=>[
+    ['Aman','Can we keep every block lit?'],
+    ['Architect','Give each district a controller.'],
+    ['Tester','What if one fails?'],
+    ['Architect','A neighbor can take over.']
+  ][Math.min(3,Math.floor(Math.max(0,seconds)/1.6))];
   root.dayAt = dayAt;
 })(globalThis);

@@ -31,6 +31,10 @@
     const belt = mod(time * 40 / 7, 16);
     const packages = production === 'ship' ? [] : Array.from({ length: 5 }, (_, i) => {
       const x = 311 + mod(time * 132 / 14 + i * 26.4, 132);
+      if(state.release){
+        const bad=i===1&&state.release.issues>0||i===2&&state.release.vulnerabilities>0;
+        return {x,bad};
+      }
       let bad = production === 'fault' && i === 1;
       if (production === 'repair') bad = i === 1 && progress < .65;
       return { x, bad };

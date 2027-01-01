@@ -2,10 +2,10 @@
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas');
 const ctx=canvas.getContext('2d',{alpha:false}), img=ctx.createImageData(960,320), p=new Pixels(),sky=new Sky();
 const names={sleep:'Bed',read:'Library',coffee:'Coffee',board:'Whiteboard',work:'Desk',meeting:'Meeting',review:'Inspect',fix:'Repair',ship:'Ship',arcade:'Arcade'};
-const lines={sleep:'Aman sleeps. The factory keeps humming.',coffee:'One coffee, coming up.',read:'One more page…',board:'How do we light up the city?',work:'Turning a sketch into code.',meeting:'Six agents. One plan.',review:'A bug on the line! Try Repair.',fix:'Patch applied. Inspect the build again.',ship:'Release delivered. Watch the skyline!',walk:'On the move',idle:'Pick a room or walk to a station.'};
+const lines={sleep:'Aman sleeps. The factory keeps humming.',coffee:'One coffee, coming up.',read:'One more page…',board:'How do we light up the city?',work:'Checking the team’s progress.',meeting:'Six agents. One plan.',review:'A bug on the line! Try Repair.',fix:'Patch applied. Inspect the build again.',ship:'Release delivered. Watch the skyline!',walk:'On the move',idle:'Pick a room or walk to a station.'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 $('low').checked=reduce.matches;
-let paused=reduce.matches,auto=true,time=0,clock=0,last=performance.now(),w,meeting=0,lights=1,production='build',fixed=false,delivered=false,held=0,goal='',dirty=true;
+let paused=reduce.matches,auto=true,time=0,clock=0,last=performance.now(),w,meeting=0,lights=1,production='build',stage='plan',age=0,held=0,goal='',dirty=true;
 const keys=new Set(),buttons={};
 function set(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function nearest(x){return Object.keys(STOPS).reduce((a,b)=>Math.abs(x-STOPS[a])<Math.abs(x-STOPS[b])?a:b)}
@@ -15,14 +15,22 @@ function explore(){
  if(auto){
    const s=dayAt(time);
    w=new Walker(s.x);w.face=s.face;meeting=s.meeting;lights=s.lights;
-   fixed=false;delivered=false;production='build';goal='';
+   stage='plan';age=0;lights=.12;production='idle';goal='';
    w.onArrive=key=>{
      goal='';
      if(key==='arcade'){location.href='preview.html';return}
-     if(key==='review'&&!fixed)production='fault';
-     if(key==='fix'){fixed=true;production='repair'}
-     if(key==='ship'){production='ship';delivered=true;lights=.1}
-     if(key==='meeting'||key==='work'){production='build';delivered=false}
+     const previous=stage;
+     if(key==='meeting'&&['plan','released'].includes(stage)){stage='design';lights=.12}
+     if(key==='work'&&stage==='design')stage='build';
+     if(key==='review'){
+       if(stage==='retest')stage='ready';
+       else if(stage==='build')stage='fault';
+     }
+     if(key==='fix'&&stage==='fault')stage='repair';
+     if(key==='ship'&&stage==='ready'){stage='released';lights=.1}
+     if(key==='board'&&stage==='released'){stage='plan';lights=.12}
+     if(previous!==stage)age=0;
+
    };
    auto=false;
  }
@@ -78,11 +86,15 @@ function draw(dt){
    if(!paused){
      w.update(dt,dir);
      meeting=Math.min(1,Math.max(0,meeting+dt*(w.action==='meeting'? .55:-.75)));
-     if(delivered)lights=Math.min(1,lights+dt*.47);
-     if((production==='repair'||production==='ship')&&(w.progress===1||w.action==='walk'))production='build';
+     age+=dt;
+     if(stage==='repair'&&age>=1.8)stage='retest';
+     if(stage==='released')lights=Math.min(1,lights+dt*.47);
    }
-   s={...s,x:w.x,face:w.face,action:w.action,progress:w.progress,jumpHeight:w.jumpHeight,meeting,production,lights,waking:false};
-   if(delivered)s.hour=20;
+   const report=releaseState(stage,Math.min(1,age/(stage==='repair'?1.8:5)));
+   production=stage==='released'&&w.action==='ship'&&age<1.2?'ship':
+      stage==='fault'||stage==='repair'?stage:stage==='design'?'idle':'build';
+   s={...s,release:report,talk:meetingLine((age-1.7)%6.4),x:w.x,face:w.face,action:w.action,progress:w.progress,jumpHeight:w.jumpHeight,meeting,production,lights,waking:false};
+   if(stage==='released')s.hour=20;
    else if(s.action==='sleep')s.hour=2;
    else s.hour=10+Math.min(7,w.x/60);
    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-current',String(k===(goal||w.action)));
@@ -104,8 +116,14 @@ function draw(dt){
  set('mode',auto?'Walk with Aman →':'Watch the day');
  set('pause',paused?'▶ Resume':'Ⅱ Pause');
  if(auto)$('time').value=time;
- const line=s.waking?'Rise and shine.':s.action==='review'&&s.production!=='fault'?'All checks passed. Ready to ship.':
-  s.action==='walk'&&goal?'Walking to '+names[goal]:s.action==='review'&&auto?'A bug on the line!':lines[s.action];
+ const phase=s.release.stage;
+ const guidance={plan:'Call a meeting to plan the release.',design:'Visit the desk to start the build.',build:'Inspect the build.',fault:'A bug and a security flaw. Send both back for repair.',repair:'The agents are patching both findings.',retest:'Run Inspect again to verify both fixes.',ready:'All checks passed. Ready to ship.',released:'Release delivered. Watch the skyline!'};
+ const line=s.waking?'Rise and shine.':s.action==='walk'&&goal?'Walking to '+names[goal]:
+   s.action==='meeting'&&s.meeting>.9?s.talk.join(' · '):
+   ['review','fix','work','ship'].includes(s.action)?guidance[phase]:lines[s.action];
+ const {done,issues,vulnerabilities}=s.release;
+ const next={plan:'Meeting',design:'Desk',build:'Inspect',fault:'Repair',repair:'Patching…',retest:'Inspect again',ready:'Ship',released:'Released'};
+ set('report',done+'/6 done · Bugs '+issues+' · Security '+vulnerabilities+' · '+(phase==='released'?'': 'Next → ')+next[phase]);
  set('caption',line);
 }
 function frame(now){

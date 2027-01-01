@@ -196,59 +196,97 @@ globalThis.drawLoft=(p,time,s,env)=>{
    box(cx-w/2,cy,w,15,ink,col);p.text(str,cx,cy+4,col);
    q([[cx-3,cy+14],[cx+3,cy+14],[cx,cy+18]],col)
  }
- function arm(x1,y1,x2,y2){
+ function sleeve(x1,y1,x2,y2){
    const n=Math.ceil(Math.hypot(x2-x1,y2-y1))||1;
    for(let i=0;i<=n;i++)e(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,2,2,ink);
-   l(x1,y1-1,x2,y2-1,'#464057');e(x2,y2,1,1,'#ec996c')
+   l(x1,y1-1,x2,y2-1,'#464057');
+ }
+ function arm(side,ex,ey,dx,dy){
+   const h=y+15;
+   sleeve(x+side*4,h,x+ex,h+ey);
+   sleeve(x+ex,h+ey,x+dx,h+dy);
+   r(x+dx-1,h+dy-1,3,3,'#b96249');r(x+dx-1,h+dy-1,2,2,'#f6b17d')
  }
  // Full extracted body, with original face and jacket. Only re-pose the active limbs.
  const pose=poses[step?[0,1,0,2][Math.floor(t*10)%4]:lift?1:0];
  const stretch=action==='sleep'&&s.waking;
  const rest=action==='sleep'&&!lift&&!stretch;
+ box(23,108,34,16,'#4a5598');r(24,109,32,3,'#9297e2');
+ for(let i=0;i<4;i++){r(25+i*8,112,3,11,blue);r(25+i*8,114,3,2,sky)}
  if(!rest)e(x,140,14-lift*.2,2,beam);
  if(sit){box(x-11,115,14,17,oak);r(x-9,131,3,8,ink);r(x+2,131,3,8,ink)}
  for(let j=0;j<94;j++)for(let i=0;i<62;i++){
    const u=R(j*107/93),v=R(i*71/61),c=pose[u*72+v];if(c<0)continue;
-   if(rest){if(j<35)p.texel(25+j,225+i-31,c);continue}
+   if(rest){if(j<21)p.texel(25+j,225+i-31,c);continue}
    let xx=(31-i)*face,yy=j;
-   if(!step&&action!=='idle'&&u>=32&&u<67&&Math.abs(xx)>7)continue;
+   if(!step&&action!=='idle'&&u>=31&&u<68&&Math.abs(xx)>(u>50?5:8))continue;
    if(sit&&j>57){xx+=face*R(Math.min(15,(j-57)*.85));yy-=R(Math.min(9,(j-57)*.5))}
    if(lift&&j>60)xx+=R(7*sin((j-60)/34*PI));
    const px=x*2+xx,py=y*2+yy;
    if(pose[u*72+v+1]<0)p.texel(px-face,py,0x9990b0);
    p.texel(px,py,c)
  }
- // Quilt covers the reclining pose.
- box(23,108,34,16,'#4a5598');r(24,109,32,3,'#9297e2');
- for(let i=0;i<4;i++){r(25+i*8,112,3,11,blue);r(25+i*8,114,3,2,sky)}
  if(rest){
    for(let i=0;i<3;i++)p.text('Z',15+i*6,96-i*5-R((t*3)%4),cream);
  }else if(!step&&action!=='idle'){
-   const h=y+16,beat=R(sin(t*11)*2);
-   arm(x-4,h,x-8,h+10);
-   if(stretch){arm(x-4,h,x-12,h-16);arm(x+4,h,x+13,h-16)}else if(action==='read'){
-     arm(x+4,h,x+10,h+8);arm(x-6,h+9,x,h+10);
+   const h=y+15,beat=R(sin(t*5)*1.5);
+   if(stretch){
+     arm(-1,-10,-5,-9,-14);arm(1,10,-5,9,-14);
+   }else if(action==='read'){
+     arm(-1,-6,8,-1,9);arm(1,9,8,10,9);
      const u=x+5,v=h+6;
-     q([[u-9,v-4],[u,v-1],[u+9,v-4],[u+9,v+4],[u,v+8],[u-9,v+4]],'#cc465f');
-     l(u,v,u,v+7,honey);l(u-8,v-4,u,v,cream);l(u,v,u+8,v-4,cream);l(u,v,u+8*cos(t*4),v-6,cream);
+     q([[u-6,v-2],[u,v],[u+6,v-2],[u+6,v+3],[u,v+5],[u-6,v+3]],'#c84459');
+     l(u,v,u,v+4,honey);l(u-6,v-2,u,v,cream);l(u,v,u+6,v-2,cream);l(u,v,u+5*cos(t*3),v-4,cream);
    }else if(action==='coffee'){
      const up=R(10*clamp(.65-sin(t*3.5)));
-     arm(x+5,h,x+10,h+7);arm(x+10,h+7,x+7,h+7-up);cup(x+5,h+3-up);
+     arm(-1,-6,7,-5,14);arm(1,9,7,7,7-up);cup(x+5,h+3-up);
    }else if(action==='work'){
-     arm(x+4,h,x+10,h+7+beat);arm(x-6,h+8,x+4,h+7-beat);
-     bubble(x,68,['CODE','...','1 + 1','OK'][Math.floor(t*2)%4],mint)
+     arm(-1,-6,8,1,10);arm(1,8,7,11,3+beat);
+     bubble(x,68,s.release.stage==='retest'?'RERUN TESTS':s.release.stage==='build'?'TRACK BUILD':'REVIEW PLAN',mint);
    }else{
-     arm(x+4,h,x+9,h+5);arm(x+9,h+5,x+14,h-8+beat);
-     if(action==='board'){l(x+14,h-8+beat,x+16,h-13+beat,ink);bubble(x,57,'A + B',cream)}
-     if(action==='meeting'){
-       bubble(x,68,['PLAN','BUILD','TEST','SHIP'][Math.floor(t*1.4)%4],cream);
-       bubble(sin(t*4)>0?294:234,60,['OK','...','YES'][Math.floor(t*3)%3],mint)
+     arm(-1,-6,7,-4,14);
+     if(action==='board'){
+       arm(1,10,2,14,-5+beat);l(x+14,h-5+beat,x+16,h-10+beat,ink);
+       bubble(x,58,'LIGHT EVERY BLOCK',cream);
+     }else if(action==='meeting'){
+       const [speaker,words]=s.talk;
+       const speaking=speaker==='Aman';
+       arm(1,8,7,speaking?14:5,speaking?2+beat:12);
+       if(s.meeting>.9){
+         const cx=speaking?265:239,col=speaking?cream:speaker==='Tester'?honey:colors[0];
+         bubble(cx,59,words,col);
+         box(cx-36,46,72,13,col);p.text(speaker,cx,49,ink);
+       }
+     }else{
+       arm(1,8,7,13,4+beat);
+       const tag={plan:'PLAN FIRST',design:'ASSIGN TASKS',build:'INSPECT',fault:'SEND BACK',repair:'PATCHING',retest:'RECHECK',ready:'ALL CLEAR',released:'SHIP IT!'};
+       bubble(Math.min(x,403),51,tag[s.release.stage],s.release.stage==='fault'?pink:mint)
      }
-     if(action==='review'||action==='fix'||action==='ship')bubble(x,49,action==='ship'?'SHIP!':action==='fix'?'PATCH':s.production==='fault'?'BUG!':'PASS',s.production==='fault'?pink:mint)
    }
  }
- if(action==='ship'&&s.progress<1){
-   const u=clamp(s.progress),xx=R(430-u*235),yy=R(73-38*u-30*sin(u*PI));
+ // Rooftop release board. Reopened items return along the lower rail.
+ const {stage,done,issues,vulnerabilities,progress}=s.release;
+ const label={plan:'PLANNING',design:'ARCHITECTURE',build:'BUILDING',fault:'RETURN TO TEAM',repair:'REPAIRING',retest:'RETEST',ready:'VERIFIED',released:'RELEASED'}[stage];
+ const signal=issues+vulnerabilities?pink:stage==='released'||stage==='ready'?mint:honey;
+ box(347,3,129,47,ink,blue);
+ p.text(label,411,6,signal);
+ for(let i=0;i<6;i++)r(352+i*20,15,18,4,i<done?signal:dim);
+ p.text('ITEMS DONE',353,21,cream,1,false);p.text(done+'/6',460,21,cream);
+ p.text('OPEN ISSUES',353,30,issues?pink:cream,1,false);p.text(String(issues),460,30,issues?pink:cream);
+ p.text('VULNERABILITIES',353,39,vulnerabilities?pink:cream,1,false);p.text(String(vulnerabilities),460,39,vulnerabilities?pink:cream);
+ if(stage==='fault'||stage==='repair'){
+   r(309,123,134,4,ink);
+   for(let k=0;k<11;k++){
+     const rx=312+k*12;
+     l(rx+2,123,rx,125,pink);l(rx,125,rx+2,127,pink);
+   }
+   for(let k=0;k<2;k++){
+     const dx=stage==='fault'?0:clamp(progress*1.65-k*.57);
+     if(dx<1)parcel(R(438-20*k-dx*(110-20*k)),127,true);
+   }
+ }
+ if(action==='ship'&&stage==='released'&&s.production==='ship'&&s.progress<1){
+   const u=clamp(s.progress),xx=R(430-u*235),yy=R(78-38*u-17*sin(u*PI));
    for(let j=0;j<10;j++)r(xx+j*3,yy+j%3,2,1,j%2?honey:cream);
    parcel(xx,yy,false)
  }

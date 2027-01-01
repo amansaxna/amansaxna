@@ -5,9 +5,9 @@ import '../day.js';
 const state = (t) => globalThis.dayAt(t);
 
 test('day beats occur in the requested order with a sustained meeting', () => {
-  const moments = [1, 2.6, 5, 7.3, 10, 16, 21, 24, 26, 30, 32.8, 35, 38, 40.8, 44, 50];
+  const moments = [1, 2.6, 5, 7.3, 12, 16, 21, 24, 26, 30, 32.8, 35, 38, 40.8, 44, 50];
   const actions = moments.map((t) => state(t).action);
-  assert.deepEqual(actions, ['sleep', 'coffee', 'read', 'board', 'work', 'meeting', 'work', 'coffee', 'read', 'review', 'fix', 'work', 'review', 'ship', 'read', 'sleep']);
+  assert.deepEqual(actions, ['sleep', 'coffee', 'read', 'board', 'meeting', 'meeting', 'work', 'coffee', 'read', 'review', 'fix', 'work', 'review', 'ship', 'read', 'sleep']);
   assert.equal(state(18).meeting, 1);
   assert.ok(state(19.8).meeting < 0.5);
   assert.equal(state(39).lights < 0.3, true);
@@ -41,4 +41,20 @@ test('travel is interpolated and stop overrides are honored', () => {
   assert.ok(middle.x > 40 && middle.x < 100);
   assert.equal(end.x, 100);
   delete globalThis.STOPS;
+});
+
+test('design precedes production, both findings reopen work and rechecks precede release',()=>{
+  const report=t=>state(t).release;
+  assert.equal(state(9).action,'board');
+  assert.deepEqual([9,14,23,30,33,35,39,41].map(t=>report(t).stage),
+    ['plan','design','build','fault','repair','retest','ready','released']);
+  assert.deepEqual([12.4,14,15.6,17.3].map(t=>state(t).talk[0]),['Aman','Architect','Tester','Architect']);
+  assert.equal(report(27).done,6);
+  assert.equal(report(30).done,4);
+  assert.equal(report(30).issues,1);
+  assert.equal(report(30).vulnerabilities,1);
+  assert.equal(report(33.3).issues,0);
+  assert.equal(report(33.3).vulnerabilities,1);
+  assert.equal(report(35).vulnerabilities,0);
+  assert.equal(report(41).done,6);
 });

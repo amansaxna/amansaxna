@@ -27,6 +27,29 @@ function bars(g){
   const row=p.data.slice(24*960,25*960);
   return [row.filter(c=>c===0x23bfaf).length,row.filter(c=>c===0xed4872).length];
 }
+test('fractional movement keeps Aman visible through the swarm and dance',()=>{
+  const g=boss();
+  g.update(.037,1);
+  assert.equal(g.act,3);
+  assert.ok(!Number.isInteger(g.x));
+  const ink=new Set(poses.flat().filter(c=>c>=0));
+  function check(){
+    const p=new Pixels();
+    const {x,lift}=scene(p,g,{t:g.t,low:g.low,weather:'clear',dateSeed:1});
+    let pixels=0;
+    for(let y=2*(80-lift);y<2*(139-lift);y++){
+      for(let i=-20;i<=20;i++)if(ink.has(p.data[y*960+Math.round(x*2)+i]))pixels++;
+    }
+    assert.ok(pixels>900,g.phase+' has only '+pixels+' avatar pixels');
+    assert.equal(x,Math.round(g.x));
+  }
+  check();
+  g.update(.034,-1);g.update(.02);check();
+  g.low=true;check();g.low=false;
+  g.jump();g.update(.3);check();
+  g.attack();g.update(.7);check();
+  g.update(1);assert.equal(g.phase,'won');check();
+});
 test('each enemy moves visibly on both axes and freezes during pause or reduced motion',()=>{
   for(const g of [new Game({film:true}),duel(),boss()]){
     const samples=Array.from({length:40},()=>{g.update(.1);return g.positions();});
